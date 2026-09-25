@@ -778,6 +778,7 @@ class Settings(BaseSettings):
     PAL24_CARD_BUTTON_VISIBLE: bool = True
 
     PLATEGA_ENABLED: bool = False
+    PLATEGA_REVIEW_CODEWORD_ENABLED: bool = False
     PLATEGA_MERCHANT_ID: str | None = None
     PLATEGA_SECRET: str | None = None
     PLATEGA_DISPLAY_NAME: str = 'Platega'

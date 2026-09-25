@@ -10,6 +10,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database.crud.info_pages import get_all_info_pages, get_info_page_by_id
+from app.database.crud.tariff import get_all_tariffs
 from app.database.crud.promo_group import (
     get_auto_assign_promo_groups,
     has_auto_assign_promo_groups,
@@ -374,6 +375,8 @@ async def show_info_menu(
     header = texts.t('MENU_INFO_HEADER', 'ℹ️ <b>Инфо</b>')
     prompt = texts.t('MENU_INFO_PROMPT', 'Выберите раздел:')
     caption = f'{header}\n\n{prompt}' if prompt else header
+    if settings.PLATEGA_REVIEW_CODEWORD_ENABLED:
+        caption += '\n\nПлатега тест'
 
     privacy_enabled = is_visible_in_bot(
         settings.PRIVACY_POLICY_DISPLAY_MODE
@@ -403,6 +406,38 @@ async def show_info_menu(
             custom_pages=custom_pages,
         ),
         parse_mode='HTML',
+    )
+    await callback.answer()
+
+
+async def show_tariff_prices(
+    callback: types.CallbackQuery,
+    db_user: User,
+    db: AsyncSession,
+):
+    """Show current public prices from the same tariff records used at checkout."""
+    if db_user is None:
+        await callback.answer('Пользователь не найден.', show_alert=True)
+        return
+
+    tariffs = await get_all_tariffs(db)
+    lines = ['💳 <b>Тарифы и цены VIPERR VPN</b>']
+    for tariff in tariffs:
+        lines.append(f'\n<b>{html.escape(tariff.name)}</b>')
+        if tariff.description:
+            lines.append(html.escape(tariff.description))
+        for days, price in sorted((tariff.period_prices or {}).items(), key=lambda item: int(item[0])):
+            lines.append(f'{int(days)} дней — {_format_rubles(int(price))}')
+        if tariff.is_daily and tariff.daily_price_kopeks:
+            lines.append(f'1 день — {_format_rubles(tariff.daily_price_kopeks)}')
+    if len(lines) == 1:
+        lines.append('Сейчас доступных тарифов нет.')
+    lines.append('\nОкончательная цена показывается до подтверждения покупки.')
+    await callback.message.edit_text(
+        '\n'.join(lines),
+        reply_markup=types.InlineKeyboardMarkup(
+            inline_keyboard=[[types.InlineKeyboardButton(text='⬅️ Назад', callback_data='menu_info')]]
+        ),
     )
     await callback.answer()
 
@@ -1744,6 +1779,8 @@ def register_handlers(dp: Dispatcher):
         show_info_menu,
         F.data == 'menu_info',
     )
+
+    dp.callback_query.register(show_tariff_prices, F.data == 'menu_tariff_prices')
 
     dp.callback_query.register(
         show_promo_groups_info,

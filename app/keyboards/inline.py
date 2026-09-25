@@ -857,11 +857,17 @@ def get_info_menu_keyboard(
         buttons.append(
             [
                 InlineKeyboardButton(
-                    text=texts.t('MENU_PUBLIC_OFFER', '📄 Оферта'),
+                    text=texts.t('MENU_PUBLIC_OFFER', '📄 Пользовательское соглашение'),
                     callback_data='menu_public_offer',
                 )
             ]
         )
+
+    buttons.append(
+        [InlineKeyboardButton(text=texts.t('MENU_TARIFF_PRICES', '💳 Тарифы и цены'), callback_data='menu_tariff_prices')]
+    )
+    if _is_support_enabled():
+        buttons.append([InlineKeyboardButton(text=texts.MENU_SUPPORT, callback_data='menu_support')])
 
     if show_rules:
         buttons.append([InlineKeyboardButton(text=texts.MENU_RULES, callback_data='menu_rules')])

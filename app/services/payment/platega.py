@@ -4,6 +4,7 @@ from __future__ import annotations
 
 import uuid
 from datetime import UTC, datetime, timedelta
+from decimal import Decimal, InvalidOperation
 from importlib import import_module
 from typing import Any
 
@@ -33,6 +34,20 @@ def _parse_next_charge(raw: Any) -> datetime | None:
     except ValueError:
         return None
     return parsed if parsed.tzinfo else parsed.replace(tzinfo=UTC)
+
+
+def _payment_amount_and_currency_match(payment: Any, payload: dict[str, Any]) -> bool:
+    """Require provider-confirmed order amount and currency before crediting it."""
+    details = payload.get('paymentDetails')
+    source = details if isinstance(details, dict) else payload
+    currency = str(source.get('currency') or '').upper()
+    if currency != str(payment.currency or '').upper():
+        return False
+    try:
+        amount = Decimal(str(source.get('amount')))
+    except (InvalidOperation, TypeError, ValueError):
+        return False
+    return amount.is_finite() and amount * 100 == payment.amount_kopeks
 
 
 class PlategaPaymentMixin:
@@ -745,6 +760,9 @@ class PlategaPaymentMixin:
             return False
 
         if status_raw in self._SUCCESS_STATUSES:
+            if not _payment_amount_and_currency_match(payment, payload):
+                logger.error('Platega: сумма или валюта callback не совпадает с заказом', payment_id=payment.id)
+                return False
             if payment.is_paid:
                 logger.info('Platega платеж уже помечен как оплачен', correlation_id=payment.correlation_id)
                 # Update callback payload without releasing the lock prematurely
@@ -819,6 +837,14 @@ class PlategaPaymentMixin:
             status_changed = remote_status and remote_status != payment.status
 
             if remote_status in self._SUCCESS_STATUSES and not payment.is_paid:
+                if not _payment_amount_and_currency_match(payment, remote_payload):
+                    logger.error('Platega: сумма или валюта статуса не совпадает с заказом', payment_id=payment.id)
+                    return {
+                        'payment': payment,
+                        'status': payment.status,
+                        'is_paid': payment.is_paid,
+                        'remote': remote_payload,
+                    }
                 # Lock payment row before finalization to prevent concurrent double-processing
                 platega_crud = import_module('app.database.crud.platega')
                 locked = await platega_crud.get_platega_payment_by_id_for_update(db, payment.id)
