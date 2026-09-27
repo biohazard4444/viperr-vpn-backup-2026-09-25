@@ -85,7 +85,6 @@ class PlategaService:
         payload: str | None = None,
     ) -> dict[str, Any] | None:
         body: dict[str, Any] = {
-            'paymentMethod': payment_method,
             'paymentDetails': {
                 'amount': round(amount, 2),
                 'currency': currency,
@@ -94,6 +93,12 @@ class PlategaService:
             # категорий магазинов — без userId отключается антифрод и приём платежей.
             'metadata': payer.platega_metadata(),
         }
+
+        # For a selected method, use the documented v1 endpoint: Platega returns
+        # a method-specific redirect (for example, `?qrsbp` for SBPQR). The v2
+        # endpoint creates a shared checkout where the payer chooses the method.
+        if payment_method > 0:
+            body['paymentMethod'] = payment_method
 
         if description:
             sanitized_description = self._sanitize_description(description, self._description_max_length)
@@ -105,11 +110,15 @@ class PlategaService:
         if payload:
             body['payload'] = payload
 
-        # v1 POST /transaction/process — документированный flow с заданным
-        # paymentMethod (ссылка в поле `redirect`). v2 POST /v2/transaction/process
-        # отвечает полем `url` и нужен мерчантам, у которых карточные каскады
-        # работают только в v2 (#2934: v1 отдаёт 400 «No available card cascades»).
-        endpoint = '/v2/transaction/process' if self.api_version == 'v2' else '/transaction/process'
+        # A selected method must use v1 even if subscriptions use v2: only the
+        # specified-method endpoint returns a method-specific redirect. Keep
+        # configured endpoint for generic checkout (payment_method=0);
+        # create_subscription has its own endpoint selection and remains unchanged.
+        endpoint = (
+            '/transaction/process'
+            if payment_method > 0 or self.api_version == 'v1'
+            else '/v2/transaction/process'
+        )
         return await self._request('POST', endpoint, json_data=body)
 
     async def get_transaction(self, transaction_id: str) -> dict[str, Any] | None:

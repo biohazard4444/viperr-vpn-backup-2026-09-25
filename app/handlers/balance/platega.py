@@ -31,7 +31,11 @@ async def _prompt_amount(
     method_code: int,
 ) -> None:
     texts = get_texts(db_user.language)
-    method_name = settings.get_platega_method_display_title(method_code)
+    method_name = (
+        settings.get_platega_display_name()
+        if method_code <= 0
+        else settings.get_platega_method_display_title(method_code)
+    )
 
     # Всегда фиксируем выбранный метод для последующей обработки
     await state.update_data(payment_method='platega', platega_method=method_code)
@@ -140,6 +144,11 @@ async def start_platega_payment(
     await state.update_data(payment_method='platega')
     data = await state.get_data()
     has_pending_amount = bool(int(data.get('platega_pending_amount') or 0))
+
+    if not settings.PLATEGA_INLINE_METHODS:
+        await _prompt_amount(callback.message, db_user, state, 0)
+        await callback.answer()
+        return
 
     if len(active_methods) == 1:
         await _prompt_amount(callback.message, db_user, state, active_methods[0])
@@ -280,7 +289,8 @@ async def process_platega_payment_amount(
 
     data = await state.get_data()
     method_code = int(data.get('platega_method', 0))
-    if method_code not in _get_active_methods():
+    is_generic_checkout = method_code == 0 and not settings.PLATEGA_INLINE_METHODS
+    if not is_generic_checkout and method_code not in _get_active_methods():
         await message.answer(
             texts.t(
                 'PLATEGA_METHOD_SELECTION_REQUIRED',
@@ -339,16 +349,25 @@ async def process_platega_payment_amount(
     redirect_url = payment_result.get('redirect_url')
     local_payment_id = payment_result.get('local_payment_id')
     transaction_id = payment_result.get('transaction_id')
-    method_title = settings.get_platega_method_display_title(method_code)
+    is_generic_checkout = method_code <= 0
+    method_title = (
+        settings.get_platega_display_name()
+        if is_generic_checkout
+        else settings.get_platega_method_display_title(method_code)
+    )
 
     keyboard = types.InlineKeyboardMarkup(
         inline_keyboard=[
             [
                 types.InlineKeyboardButton(
-                    text=texts.t(
-                        'PLATEGA_PAY_BUTTON',
-                        '💳 Оплатить через {method}',
-                    ).format(method=method_title),
+                    text=(
+                        texts.t('PLATEGA_PAY_BUTTON_GENERIC', '💳 Оплатить')
+                        if is_generic_checkout
+                        else texts.t(
+                            'PLATEGA_PAY_BUTTON',
+                            '💳 Оплатить через {method}',
+                        ).format(method=method_title)
+                    ),
                     url=redirect_url,
                 )
             ],

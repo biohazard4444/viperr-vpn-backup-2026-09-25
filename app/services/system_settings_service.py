@@ -33,7 +33,1005 @@ def _title_from_key(key: str) -> str:
     parts = key.split('_')
     if not parts:
         return key
-    return ' '.join(part.capitalize() for part in parts)
+    return ' '.join(_SETTING_WORDS_RU.get(part, _SETTING_BRANDS.get(part, part.capitalize())) for part in parts)
+
+
+# Human-readable Russian labels for settings whose environment-style keys are
+# otherwise shown as English title case in the admin panel.
+_SETTING_TITLES_RU: dict[str, str] = {
+    'REFERRAL_MINIMUM_TOPUP_KOPEKS': 'Минимальное пополнение приглашённого для бонуса',
+    'REFERRAL_FIRST_TOPUP_BONUS_KOPEKS': 'Бонус приглашённому за первое пополнение',
+    'REFERRAL_INVITER_BONUS_KOPEKS': 'Бонус пригласившему за первое пополнение',
+    'REFERRAL_COMMISSION_PERCENT': 'Процент комиссии с пополнений приглашённых',
+    'REFERRAL_FIRST_PAYMENT_COMMISSION_PERCENT': 'Комиссия с первого платежа приглашённого',
+    'REFERRAL_RECURRING_COMMISSION_TIERS': 'Уровни комиссии по числу платежей',
+    'REFERRAL_MAX_COMMISSION_PAYMENTS': 'Максимум платежей с комиссией',
+    'REFERRAL_PROGRAM_ENABLED': 'Реферальная программа включена',
+    'REFERRAL_NOTIFICATIONS_ENABLED': 'Уведомления о реферальных событиях',
+    'REFERRAL_NOTIFICATION_RETRY_ATTEMPTS': 'Количество повторных попыток уведомления',
+    'REFERRAL_REWARD_SCHEME': 'Схема начисления вознаграждений',
+    'REFERRAL_MAX_LEVEL_DEPTH': 'Максимальная глубина уровней',
+    'REFERRAL_LEVELS_MODE': 'Как начислять вознаграждения по уровням',
+    'REFERRAL_ALLOW_DAYS_TARGET_CHOICE': 'Разрешить выбор подписки для начисления дней',
+    'REFERRAL_ALLOW_REWARD_KIND_CHOICE': 'Разрешить выбор вида вознаграждения',
+    'REFERRAL_WITHDRAWAL_ENABLED': 'Вывод реферального вознаграждения включён',
+    'REFERRAL_WITHDRAWAL_MIN_AMOUNT_KOPEKS': 'Минимальная сумма вывода',
+    'REFERRAL_WITHDRAWAL_COOLDOWN_DAYS': 'Пауза между заявками на вывод, дней',
+    'REFERRAL_WITHDRAWAL_ONLY_REFERRAL_BALANCE': 'Разрешить вывод только реферального баланса',
+    'REFERRAL_WITHDRAWAL_REQUISITES_TEXT': 'Подсказка для платёжных реквизитов',
+    'REFERRAL_WITHDRAWAL_NOTIFICATIONS_TOPIC_ID': 'ID темы для уведомлений о выводе',
+    'REFERRAL_PARTNER_SECTION_VISIBLE': 'Показывать партнёрский раздел',
+    'REFERRAL_WITHDRAWAL_SUSPICIOUS_MIN_DEPOSIT_KOPEKS': 'Минимальное пополнение для проверки заявки',
+    'REFERRAL_WITHDRAWAL_SUSPICIOUS_MAX_DEPOSITS_PER_MONTH': 'Максимум пополнений в месяц для проверки',
+    'REFERRAL_WITHDRAWAL_SUSPICIOUS_NO_PURCHASES_RATIO': 'Порог пополнений без покупок',
+    'REFERRAL_WITHDRAWAL_TEST_MODE': 'Тестовый режим заявок на вывод',
+    'REFERRAL_CONTESTS_ENABLED': 'Реферальные конкурсы включены',
+}
+_SETTING_TITLES_RU.update({
+    'APPLE_IAP_ALLOW_SANDBOX_ON_PRODUCTION': 'Разрешить тестовые покупки в рабочем режиме',
+    'APPLE_IAP_APP_APPLE_ID': 'ID приложения Apple',
+    'APPLE_IAP_BUNDLE_ID': 'Bundle ID приложения',
+    'APPLE_IAP_ENABLED': 'Покупки через Apple включены',
+    'APPLE_IAP_ENABLE_ONLINE_CERT_CHECKS': 'Проверять сертификаты Apple онлайн',
+    'APPLE_IAP_ENVIRONMENT': 'Среда Apple IAP',
+    'APPLE_IAP_ISSUER_ID': 'ID издателя Apple',
+    'APPLE_IAP_KEY_ID': 'ID ключа Apple',
+    'APPLE_IAP_PRIVATE_KEY': 'Закрытый ключ Apple',
+    'APPLE_IAP_PRIVATE_KEY_PATH': 'Путь к закрытому ключу Apple',
+    'APPLE_IAP_PRODUCTS': 'Товары Apple IAP',
+    'APPLE_IAP_PURCHASE_FAILURE_LIMIT_PER_HOUR': 'Лимит неудачных покупок за час',
+    'APPLE_IAP_PURCHASE_RATE_LIMIT_PER_MINUTE': 'Лимит запросов на покупку в минуту',
+    'APPLE_IAP_RATE_LIMIT_FAIL_OPEN': 'Разрешать покупки при сбое ограничения запросов',
+    'APPLE_IAP_ROOT_CERTS_PATHS': 'Пути к корневым сертификатам Apple',
+    'APPLE_IAP_WEBHOOK_PATH': 'Путь вебхука Apple IAP',
+    'BAN_SYSTEM_API_TOKEN': 'API-токен системы блокировок',
+    'BAN_SYSTEM_API_URL': 'Адрес API системы блокировок',
+    'BAN_SYSTEM_ENABLED': 'Система блокировок включена',
+    'BAN_SYSTEM_REQUEST_TIMEOUT': 'Тайм-аут запроса системы блокировок',
+    'BLACKLIST_CHECK_ENABLED': 'Проверка чёрного списка включена',
+    'BLACKLIST_GITHUB_URL': 'Ссылка на чёрный список в GitHub',
+    'BLACKLIST_IGNORE_ADMINS': 'Не проверять администраторов по чёрному списку',
+    'BLACKLIST_UPDATE_INTERVAL_HOURS': 'Интервал обновления чёрного списка, часов',
+    'BOT_RUN_MODE': 'Режим работы бота',
+    'CABINET_ACCESS_TOKEN_EXPIRE_MINUTES': 'Срок действия токена личного кабинета, минут',
+    'CABINET_ALLOWED_ORIGINS': 'Разрешённые сайты для личного кабинета',
+    'CABINET_EMAIL_AUTH_ENABLED': 'Вход по электронной почте включён',
+    'CABINET_EMAIL_CHANGE_CODE_EXPIRE_MINUTES': 'Срок действия кода смены почты, минут',
+    'CABINET_EMAIL_REGISTER_LIMIT_PER_DAY': 'Лимит регистраций по почте за день',
+    'CABINET_EMAIL_REGISTER_LIMIT_PER_HOUR': 'Лимит регистраций по почте за час',
+    'CABINET_EMAIL_REGISTER_LIMIT_PER_MINUTE': 'Лимит регистраций по почте в минуту',
+    'CABINET_EMAIL_RESEND_LIMIT_PER_HOUR': 'Лимит повторных писем за час',
+    'CABINET_EMAIL_RESEND_LIMIT_PER_MINUTE': 'Лимит повторных писем в минуту',
+    'CABINET_EMAIL_RESEND_PER_ADDRESS_PER_HOUR': 'Лимит писем на один адрес за час',
+    'CABINET_EMAIL_VERIFICATION_ENABLED': 'Подтверждение почты включено',
+    'CABINET_EMAIL_VERIFICATION_EXPIRE_HOURS': 'Срок подтверждения почты, часов',
+    'CABINET_ENABLED': 'Личный кабинет включён',
+    'CABINET_LEGAL_CONSENT_PRECHECKED': 'Отмечать согласие с документами заранее',
+    'CABINET_PASSWORD_RESET_EXPIRE_HOURS': 'Срок действия ссылки сброса пароля, часов',
+    'CABINET_REFRESH_TOKEN_EXPIRE_DAYS': 'Срок действия токена обновления, дней',
+    'CABINET_REQUIRE_LEGAL_CONSENT': 'Требовать согласие с документами',
+    'CABINET_TRUSTED_PROXIES': 'Доверенные прокси личного кабинета',
+    'CABINET_URL': 'Адрес личного кабинета',
+    'CART_AUTOPURCHASE_INTENT_TTL_SECONDS': 'Срок хранения намерения автопокупки, секунд',
+    'CART_TTL_SECONDS': 'Срок хранения корзины, секунд',
+    'CONTESTS_BUTTON_VISIBLE': 'Показывать кнопку конкурсов',
+    'CONTESTS_ENABLED': 'Конкурсы включены',
+    'DAILY_SUBSCRIPTIONS_CHECK_INTERVAL_MINUTES': 'Интервал ежедневной проверки подписок, минут',
+    'DAILY_SUBSCRIPTIONS_ENABLED': 'Ежедневная проверка подписок включена',
+    'DISPOSABLE_EMAIL_CHECK_ENABLED': 'Проверка одноразовых почт включена',
+    'DISPOSABLE_EMAIL_EXTRA_DOMAINS': 'Дополнительные домены одноразовой почты',
+    'EMAIL_DISABLED_TYPES': 'Отключённые типы писем',
+    'EMAIL_UNSUBSCRIBE_BASE_URL': 'Базовая ссылка для отписки от писем',
+    'EMAIL_UNSUBSCRIBE_ENABLED': 'Отписка от писем включена',
+    'EMAIL_UNSUBSCRIBE_MAILTO': 'Адрес для вопросов по почтовой рассылке',
+    'MEDIA_IMAGE_MAX_DIMENSION': 'Максимальная сторона изображения',
+    'MEDIA_JPEG_QUALITY': 'Качество изображений JPEG',
+    'MEDIA_MAX_IMAGE_SIZE_MB': 'Максимальный размер изображения, МБ',
+    'MEDIA_MAX_VIDEO_SIZE_MB': 'Максимальный размер видео, МБ',
+    'MEDIA_UPLOAD_DIR': 'Папка для загруженных файлов',
+    'MENU_BUTTON_WEBAPP_ENABLED': 'Кнопка веб-приложения в меню включена',
+    'MENU_BUTTON_WEBAPP_TEXT': 'Текст кнопки веб-приложения в меню',
+    'MENU_BUTTON_WEBAPP_URL': 'Ссылка кнопки веб-приложения в меню',
+    'MENU_LAYOUT_ENABLED': 'Настраиваемое меню включено',
+    'NALOGO_DEVICE_ID': 'ID устройства сервиса Налого',
+    'NALOGO_ENABLED': 'Интеграция с Налого включена',
+    'NALOGO_INN': 'ИНН для сервиса Налого',
+    'NALOGO_PASSWORD': 'Пароль сервиса Налого',
+    'NALOGO_PROXY_URL': 'Адрес прокси для Налого',
+    'NALOGO_QUEUE_CHECK_INTERVAL': 'Интервал проверки очереди чеков',
+    'NALOGO_QUEUE_MAX_ATTEMPTS': 'Максимум попыток отправки чека',
+    'NALOGO_QUEUE_RECEIPT_DELAY': 'Задержка перед отправкой чека',
+    'NALOGO_RECEIPT_FILENAME': 'Имя файла чека',
+    'NALOGO_STORAGE_PATH': 'Путь к хранилищу чеков',
+    'OAUTH_DISCORD_CLIENT_ID': 'ID приложения Discord',
+    'OAUTH_DISCORD_CLIENT_SECRET': 'Секрет приложения Discord',
+    'OAUTH_DISCORD_ENABLED': 'Вход через Discord включён',
+    'OAUTH_GOOGLE_CLIENT_ID': 'ID приложения Google',
+    'OAUTH_GOOGLE_CLIENT_SECRET': 'Секрет приложения Google',
+    'OAUTH_GOOGLE_ENABLED': 'Вход через Google включён',
+    'OAUTH_VK_CLIENT_ID': 'ID приложения VK',
+    'OAUTH_VK_CLIENT_SECRET': 'Секрет приложения VK',
+    'OAUTH_VK_ENABLED': 'Вход через VK включён',
+    'OAUTH_YANDEX_CLIENT_ID': 'ID приложения Яндекс',
+    'OAUTH_YANDEX_CLIENT_SECRET': 'Секрет приложения Яндекс',
+    'OAUTH_YANDEX_ENABLED': 'Вход через Яндекс включён',
+    'PRICE_ROUNDING_ENABLED': 'Округление цен включено',
+    'PROXY_URL': 'Адрес прокси',
+    'SERVER_PUBLIC_IP': 'Публичный IP-адрес сервера',
+    'SERVICE_WEBSITE_URL': 'Адрес сайта сервиса',
+    'SUBSCRIPTION_RENEWAL_BALANCE_THRESHOLD_KOPEKS': 'Минимальный баланс для продления, копейки',
+    'SUBSCRIPTION_REVOKE_COOLDOWN_SECONDS': 'Пауза между отзывами подписки, секунд',
+    'SUBSCRIPTION_REVOKE_ENABLED': 'Отзыв подписки включён',
+    'TARIFF_SWITCH_DOWNGRADE_ENABLED': 'Разрешить переход на более дешёвый тариф',
+    'TARIFF_SWITCH_RESET_FREE_DAYS': 'Сбрасывать бесплатные дни при смене тарифа',
+    'TARIFF_SWITCH_UPGRADE_ENABLED': 'Разрешить переход на более дорогой тариф',
+    'TEST_EMAIL': 'Тестовый адрес электронной почты',
+    'TEST_EMAIL_PASSWORD': 'Пароль тестовой почты',
+})
+_SETTING_TITLES_RU.update({
+    'ACTIVATE_BUTTON_TEXT': 'Текст кнопки активации',
+    'ACTIVATE_BUTTON_VISIBLE': 'Показывать кнопку активации',
+    'ADMIN_NOTIFICATIONS_ADDONS_ENABLED': 'Уведомлять администраторов о дополнениях',
+    'ADMIN_NOTIFICATIONS_ADDONS_TOPIC_ID': 'Тема уведомлений о дополнениях',
+    'ADMIN_NOTIFICATIONS_BALANCE_ENABLED': 'Уведомлять администраторов о пополнениях',
+    'ADMIN_NOTIFICATIONS_BALANCE_TOPIC_ID': 'Тема уведомлений о пополнениях',
+    'ADMIN_NOTIFICATIONS_CHAT_ID': 'Чат для уведомлений администраторам',
+    'ADMIN_NOTIFICATIONS_ENABLED': 'Уведомления администраторам включены',
+    'ADMIN_NOTIFICATIONS_ERRORS_ENABLED': 'Уведомлять администраторов об ошибках',
+    'ADMIN_NOTIFICATIONS_ERRORS_TOPIC_ID': 'Тема уведомлений об ошибках',
+    'ADMIN_NOTIFICATIONS_INFRASTRUCTURE_ENABLED': 'Уведомлять об изменениях инфраструктуры',
+    'ADMIN_NOTIFICATIONS_INFRASTRUCTURE_TOPIC_ID': 'Тема уведомлений об инфраструктуре',
+    'ADMIN_NOTIFICATIONS_NALOG_TOPIC_ID': 'Тема уведомлений Налого',
+    'ADMIN_NOTIFICATIONS_PARTNERS_ENABLED': 'Уведомлять администраторов о партнёрах',
+    'ADMIN_NOTIFICATIONS_PARTNERS_TOPIC_ID': 'Тема уведомлений о партнёрах',
+    'ADMIN_NOTIFICATIONS_PROMO_ENABLED': 'Уведомлять администраторов о промокодах',
+    'ADMIN_NOTIFICATIONS_PROMO_TOPIC_ID': 'Тема уведомлений о промокодах',
+    'ADMIN_NOTIFICATIONS_PURCHASES_ENABLED': 'Уведомлять администраторов о покупках',
+    'ADMIN_NOTIFICATIONS_PURCHASES_TOPIC_ID': 'Тема уведомлений о покупках',
+    'ADMIN_NOTIFICATIONS_RENEWALS_ENABLED': 'Уведомлять администраторов о продлениях',
+    'ADMIN_NOTIFICATIONS_RENEWALS_TOPIC_ID': 'Тема уведомлений о продлениях',
+    'ADMIN_NOTIFICATIONS_RICH_ENABLED': 'Форматированные уведомления администраторам',
+    'ADMIN_NOTIFICATIONS_TICKETS_ENABLED': 'Уведомлять администраторов об обращениях',
+    'ADMIN_NOTIFICATIONS_TICKET_TOPIC_ID': 'Тема уведомлений об обращениях',
+    'ADMIN_NOTIFICATIONS_TOPIC_ID': 'Основная тема уведомлений администраторам',
+    'ADMIN_NOTIFICATIONS_TRIALS_ENABLED': 'Уведомлять администраторов о пробных подписках',
+    'ADMIN_NOTIFICATIONS_TRIALS_TOPIC_ID': 'Тема уведомлений о пробных подписках',
+    'ADMIN_REPORTS_CHAT_ID': 'Чат для автоматических отчётов',
+    'ADMIN_REPORTS_ENABLED': 'Автоматические отчёты включены',
+    'ADMIN_REPORTS_SEND_TIME': 'Время отправки автоматических отчётов',
+    'ADMIN_REPORTS_TOPIC_ID': 'Тема автоматических отчётов',
+    'ALLOW_DEVICES_BELOW_TARIFF_LIMIT': 'Разрешить число устройств ниже лимита тарифа',
+    'AUTOPAY_FAIL_FINAL_REMINDER_HOURS': 'Задержка итогового напоминания о сбое оплаты, часов',
+    'AUTOPAY_FAIL_MAX_NOTIFICATIONS': 'Максимум уведомлений о сбое автопродления',
+    'AUTOPAY_FAIL_REPEAT_INTERVAL_HOURS': 'Интервал повторных уведомлений о сбое, часов',
+    'AUTOPAY_WARNING_DAYS': 'За сколько дней предупреждать об автопродлении',
+    'AUTO_PURCHASE_AFTER_TOPUP_ENABLED': 'Автоматически покупать подписку после пополнения',
+    'AVAILABLE_LANGUAGES': 'Доступные языки интерфейса',
+    'AVAILABLE_RENEWAL_PERIODS': 'Доступные периоды продления',
+    'AVAILABLE_SUBSCRIPTION_PERIODS': 'Доступные периоды подписки',
+    'BASE_PROMO_GROUP_PERIOD_DISCOUNTS': 'Скидки на периоды для основной промогруппы',
+    'BASE_PROMO_GROUP_PERIOD_DISCOUNTS_ENABLED': 'Скидки основной промогруппы включены',
+    'BASE_SUBSCRIPTION_PRICE': 'Базовая цена подписки',
+    'BOT_USERNAME': 'Имя пользователя бота в Telegram',
+    'BUY_TRAFFIC_BUTTON_VISIBLE': 'Показывать кнопку покупки трафика',
+    'CABINET_BUTTON_STYLE': 'Цвет кнопки личного кабинета',
+    'CABINET_REMNA_SUB_CONFIG': 'Настройки подписки личного кабинета RemnaWave',
+    'CHANNEL_DISABLE_TRIAL_ON_UNSUBSCRIBE': 'Отключать пробный период после отписки от канала',
+    'CHANNEL_IS_REQUIRED_SUB': 'Обязательная подписка на канал включена',
+    'CHANNEL_REQUIRED_FOR_ALL': 'Требовать подписку на канал от всех пользователей',
+    'CONNECT_BUTTON_HAPP_DOWNLOAD_ENABLED': 'Показывать кнопку скачивания Happ',
+    'CONNECT_BUTTON_MODE': 'Как открывается кнопка подключения',
+    'DEFAULT_AUTOPAY_DAYS_BEFORE': 'За сколько дней запускать автопродление',
+    'DEFAULT_AUTOPAY_ENABLED': 'Автопродление включено по умолчанию',
+    'DEFAULT_AUTOPAY_PERIOD_DAYS': 'Период автопродления по умолчанию, дней',
+    'DEFAULT_DEVICE_LIMIT': 'Лимит устройств по умолчанию',
+    'DEFAULT_LANGUAGE': 'Язык по умолчанию',
+    'DEFAULT_TRAFFIC_LIMIT_GB': 'Лимит трафика по умолчанию, ГБ',
+    'DEFAULT_TRAFFIC_RESET_STRATEGY': 'Как часто сбрасывать трафик',
+    'DEVICES_SELECTION_DISABLED_AMOUNT': 'Сумма, ниже которой нельзя выбрать число устройств',
+    'DEVICES_SELECTION_ENABLED': 'Выбор числа устройств включён',
+    'DISABLE_WEB_PAGE_PREVIEW': 'Отключить предпросмотр веб-страниц',
+    'EMAIL_DATE_FORMAT': 'Формат даты в письмах',
+    'ENABLE_AUTOPAY': 'Разрешить автопродление',
+    'ENABLE_LOGO_MODE': 'Показывать логотип в компактном режиме',
+    'ENABLE_NOTIFICATIONS': 'Уведомления пользователям включены',
+    'FAQ_DISPLAY_MODE': 'Как показывать раздел частых вопросов',
+    'FIXED_TRAFFIC_LIMIT_GB': 'Фиксированный лимит трафика, ГБ',
+    'HAPP_CRYPTOLINK_API_FALLBACK_ENABLED': 'Резервный способ создания ссылок Happ включён',
+    'HAPP_CRYPTOLINK_LOCAL_ENCRYPTION_ENABLED': 'Локальное шифрование ссылок Happ включено',
+    'HAPP_CRYPTOLINK_REDIRECT_TEMPLATE': 'Шаблон перенаправления Happ',
+    'HAPP_DOWNLOAD_LINK_ANDROID': 'Ссылка на Happ для Android',
+    'HAPP_DOWNLOAD_LINK_IOS': 'Ссылка на Happ для iOS',
+    'HAPP_DOWNLOAD_LINK_MACOS': 'Ссылка на Happ для macOS',
+    'HAPP_DOWNLOAD_LINK_PC': 'Ссылка на Happ для компьютера',
+    'HAPP_DOWNLOAD_LINK_WINDOWS': 'Ссылка на Happ для Windows',
+    'HIDE_SUBSCRIPTION_LINK': 'Скрыть ссылку на подписку',
+    'INACTIVE_USER_DELETE_MONTHS': 'Удалять неактивных пользователей через столько месяцев',
+    'INVITE_ONLY_ALLOW_GIFT_LINKS': 'Разрешить подарочные ссылки при закрытой регистрации',
+    'INVITE_ONLY_ENABLED': 'Регистрация только по приглашению включена',
+    'LANGUAGE_SELECTION_ENABLED': 'Выбор языка пользователем включён',
+    'LOCALES_PATH': 'Путь к файлам переводов',
+    'LOGO_FILE': 'Файл логотипа',
+    'LOW_BALANCE_ALERT_EXPIRY_DAYS': 'Сколько дней показывать предупреждение о низком балансе',
+    'MAINTENANCE_AUTO_ENABLE': 'Автоматически включать режим обслуживания',
+    'MAINTENANCE_CHECK_INTERVAL': 'Интервал проверки режима обслуживания',
+    'MAINTENANCE_MESSAGE': 'Сообщение на время обслуживания',
+    'MAINTENANCE_MODE': 'Режим обслуживания включён',
+    'MAINTENANCE_MONITORING_ENABLED': 'Контроль режима обслуживания включён',
+    'MAINTENANCE_RETRY_ATTEMPTS': 'Количество повторных попыток проверки',
+    'MAIN_MENU_MODE': 'Вид главного меню',
+    'MAIN_MENU_RICH_EFFECT_ID': 'ID эффекта оформления главного меню',
+    'MAIN_MENU_RICH_ENABLED': 'Расширенное оформление главного меню включено',
+    'MAIN_MENU_RICH_INLINE_BUTTONS': 'Кнопки главного меню в строку',
+    'MAIN_MENU_RICH_LOGO_URL': 'Ссылка на логотип главного меню',
+    'MAIN_MENU_RICH_SUBSCRIPTIONS_COLLAPSIBLE': 'Сворачивать список подписок в меню',
+    'MAX_ACTIVE_SUBSCRIPTIONS': 'Максимальное число активных подписок',
+    'MAX_DEVICES_LIMIT': 'Максимальный лимит устройств',
+    'MINIAPP_APP_SHORT_NAME': 'Короткое имя Mini App',
+    'MINIAPP_CUSTOM_URL': 'Пользовательская ссылка Mini App',
+    'MINIAPP_PURCHASE_URL': 'Ссылка на покупку в Mini App',
+    'MINIAPP_SERVICE_DESCRIPTION_EN': 'Описание сервиса на английском для Mini App',
+    'MINIAPP_SERVICE_DESCRIPTION_RU': 'Описание сервиса на русском для Mini App',
+    'MINIAPP_SERVICE_NAME_EN': 'Название сервиса на английском для Mini App',
+    'MINIAPP_SERVICE_NAME_RU': 'Название сервиса на русском для Mini App',
+    'MINIAPP_STATIC_PATH': 'Путь к статическим файлам Mini App',
+    'MINIAPP_SUPPORT_TYPE': 'Тип поддержки в Mini App',
+    'MINIAPP_SUPPORT_URL': 'Ссылка на поддержку в Mini App',
+    'MINIAPP_TICKETS_ENABLED': 'Обращения в поддержку через Mini App включены',
+    'MIN_BALANCE_FOR_AUTOPAY_KOPEKS': 'Минимальный баланс для автопродления, копейки',
+    'MULTI_TARIFF_ENABLED': 'Выбор тарифов включён',
+    'NOTIFICATION_CACHE_HOURS': 'Срок хранения уведомлений в кэше, часов',
+    'NOTIFICATION_EXPIRED_1D_ENABLED': 'Напоминание на следующий день после окончания подписки',
+    'NOTIFICATION_EXPIRED_WAVE2_DISCOUNT_PERCENT': 'Скидка во втором предложении после окончания подписки, %',
+    'NOTIFICATION_EXPIRED_WAVE2_ENABLED': 'Второе предложение после окончания подписки включено',
+    'NOTIFICATION_EXPIRED_WAVE2_VALID_HOURS': 'Срок действия второго предложения, часов',
+    'NOTIFICATION_EXPIRED_WAVE3_DISCOUNT_PERCENT': 'Скидка в позднем предложении после окончания подписки, %',
+    'NOTIFICATION_EXPIRED_WAVE3_ENABLED': 'Позднее предложение после окончания подписки включено',
+    'NOTIFICATION_EXPIRED_WAVE3_TRIGGER_DAYS': 'Через сколько дней отправлять позднее предложение',
+    'NOTIFICATION_EXPIRED_WAVE3_VALID_HOURS': 'Срок действия позднего предложения, часов',
+    'NOTIFICATION_RETRY_ATTEMPTS': 'Количество повторных попыток отправки уведомления',
+    'NOTIFICATION_TRIAL_CHANNEL_UNSUBSCRIBED_ENABLED': 'Сообщать об отписке от канала во время пробного периода',
+    'PAYMENT_BALANCE_DESCRIPTION': 'Описание пополнения баланса',
+    'PAYMENT_BALANCE_TEMPLATE': 'Шаблон сообщения о пополнении баланса',
+    'PAYMENT_SERVICE_NAME': 'Название платёжного сервиса',
+    'PAYMENT_SUBSCRIPTION_DESCRIPTION': 'Описание оплаты подписки',
+    'PAYMENT_SUBSCRIPTION_TEMPLATE': 'Шаблон сообщения об оплате подписки',
+    'PAYMENT_VERIFICATION_AUTO_CHECK_ENABLED': 'Автоматическая проверка платежей включена',
+    'PAYMENT_VERIFICATION_AUTO_CHECK_INTERVAL_MINUTES': 'Интервал автоматической проверки платежей, минут',
+    'PRICE_PER_DEVICE': 'Цена за одно устройство',
+    'PRIVACY_POLICY_DISPLAY_MODE': 'Как показывать политику конфиденциальности',
+    'PUBLIC_OFFER_DISPLAY_MODE': 'Как показывать пользовательское соглашение',
+    'RECURRENT_PAYMENTS_DISPLAY_MODE': 'Как показывать условия повторных платежей',
+    'REMNAWAVE_WEBHOOK_NOTIFY_NODE_CONNECTION_STATUS': 'Уведомлять о состоянии соединения с узлом RemnaWave',
+    'RESET_DEVICES_ON_RENEWAL': 'Сбрасывать список устройств при продлении подписки',
+    'RESET_TRAFFIC_ON_PAYMENT': 'Сбрасывать трафик после оплаты',
+    'RESET_TRAFFIC_ON_TARIFF_SWITCH': 'Сбрасывать трафик при смене тарифа',
+    'SALES_MODE': 'Режим продажи подписок',
+    'SERVICE_RULES_DISPLAY_MODE': 'Как показывать правила сервиса',
+    'SUPPORT_ADMIN_TICKET_NOTIFICATIONS_ENABLED': 'Уведомлять администраторов об обращениях',
+    'SUPPORT_CABINET_ADMIN_NOTIFICATIONS_ENABLED': 'Уведомлять администраторов об обращениях из кабинета',
+    'SUPPORT_CABINET_USER_NOTIFICATIONS_ENABLED': 'Уведомлять пользователя об ответе из кабинета',
+    'SUPPORT_EMAIL': 'Электронная почта поддержки',
+    'SUPPORT_INFO_TEXT_EN': 'Текст раздела поддержки на английском',
+    'SUPPORT_INFO_TEXT_FA': 'Текст раздела поддержки на фарси',
+    'SUPPORT_INFO_TEXT_RU': 'Текст раздела поддержки на русском',
+    'SUPPORT_INFO_TEXT_UA': 'Текст раздела поддержки на украинском',
+    'SUPPORT_INFO_TEXT_ZH': 'Текст раздела поддержки на китайском',
+    'SUPPORT_MENU_ENABLED': 'Раздел поддержки в меню включён',
+    'SUPPORT_MODERATOR_IDS': 'ID модераторов поддержки',
+    'SUPPORT_SYSTEM_MODE': 'Способ связи с поддержкой',
+    'SUPPORT_TICKET_SLA_CHECK_INTERVAL_SECONDS': 'Интервал проверки срока ответа, секунд',
+    'SUPPORT_TICKET_SLA_ENABLED': 'Контроль времени ответа поддержкой включён',
+    'SUPPORT_TICKET_SLA_MINUTES': 'Допустимое время ответа, минут',
+    'SUPPORT_TICKET_SLA_REMINDER_COOLDOWN_MINUTES': 'Пауза между напоминаниями поддержке, минут',
+    'SUPPORT_TOPUP_ENABLED': 'Пополнение через поддержку включено',
+    'SUPPORT_USERNAME': 'Имя пользователя поддержки в Telegram',
+    'SUPPORT_USER_TICKET_NOTIFICATIONS_ENABLED': 'Уведомлять пользователя об ответе в обращении',
+    'TIMEZONE': 'Часовой пояс',
+    'TRAFFIC_RESET_BASE_PRICE': 'Базовая цена сброса трафика',
+    'TRAFFIC_RESET_PRICE_MODE': 'Способ расчёта цены сброса трафика',
+    'TRAFFIC_SELECTION_MODE': 'Способ выбора пакета трафика',
+    'TRAFFIC_THRESHOLD_GB_PER_DAY': 'Порог трафика за день, ГБ',
+    'TRAFFIC_TOPUP_ENABLED': 'Покупка дополнительного трафика включена',
+    'TRAFFIC_TOPUP_PACKAGES_CONFIG': 'Настройки пакетов дополнительного трафика',
+    'TRIAL_ACTIVATION_PRICE': 'Цена активации пробного периода',
+    'TRIAL_ADD_REMAINING_DAYS_TO_PAID': 'Добавлять оставшиеся пробные дни к платной подписке',
+    'TRIAL_DEVICE_LIMIT': 'Лимит устройств в пробный период',
+    'TRIAL_DISABLED_FOR': 'Для кого отключён пробный период',
+    'TRIAL_DURATION_DAYS': 'Длительность пробного периода, дней',
+    'TRIAL_PAYMENT_ENABLED': 'Платный пробный период включён',
+    'TRIAL_TARIFF_ID': 'ID тарифа для пробного периода',
+    'TRIAL_TRAFFIC_LIMIT_GB': 'Лимит трафика в пробный период, ГБ',
+    'TRIAL_USER_TAG': 'Метка пользователей пробного периода',
+    'TRIAL_WARNING_HOURS': 'За сколько часов предупреждать об окончании пробного периода',
+    'USER_NOTIFICATIONS_RICH_ENABLED': 'Форматированные уведомления пользователям включены',
+    'MONITORING_INTERVAL': 'Интервал мониторинга',
+    'MONITORING_LOGS_RETENTION_DAYS': 'Срок хранения журналов мониторинга, дней',
+    'MONITORING_NOTIFICATION_SEND_TIMEOUT': 'Тайм-аут отправки уведомления мониторинга',
+    'SUSPICIOUS_NOTIFICATIONS_TOPIC_ID': 'Тема уведомлений о подозрительных событиях',
+    'TRAFFIC_CHECK_BATCH_SIZE': 'Число пользователей в одной проверке трафика',
+    'TRAFFIC_CHECK_CONCURRENCY': 'Число одновременных проверок трафика',
+    'TRAFFIC_DAILY_CHECK_ENABLED': 'Ежедневная проверка трафика включена',
+    'TRAFFIC_DAILY_CHECK_TIME': 'Время ежедневной проверки трафика',
+    'TRAFFIC_DAILY_THRESHOLD_GB': 'Суточный порог трафика, ГБ',
+    'TRAFFIC_EXCLUDED_USER_IDS': 'ID пользователей, исключённых из проверки трафика',
+    'TRAFFIC_FAST_CHECK_ENABLED': 'Быстрая проверка трафика включена',
+    'TRAFFIC_FAST_CHECK_INTERVAL_MINUTES': 'Интервал быстрой проверки трафика, минут',
+    'TRAFFIC_FAST_CHECK_THRESHOLD_GB': 'Порог быстрой проверки трафика, ГБ',
+    'TRAFFIC_IGNORED_NODES': 'Узлы, исключённые из учёта трафика',
+    'TRAFFIC_MONITORED_NODES': 'Узлы для мониторинга трафика',
+    'TRAFFIC_MONITORING_ENABLED': 'Мониторинг трафика включён',
+    'TRAFFIC_MONITORING_INTERVAL_HOURS': 'Интервал мониторинга трафика, часов',
+    'TRAFFIC_NOTIFICATION_COOLDOWN_MINUTES': 'Пауза между уведомлениями о трафике, минут',
+    'TRAFFIC_SNAPSHOT_TTL_HOURS': 'Срок хранения снимка трафика, часов',
+    'USER_ACTION_LOG_ENABLED': 'Журнал действий пользователей включён',
+    'USER_ACTION_LOG_RETENTION_DAYS': 'Срок хранения журнала действий, дней',
+    'PRICE_TRAFFIC_1000GB': 'Цена пакета трафика 1000 ГБ',
+    'PRICE_TRAFFIC_100GB': 'Цена пакета трафика 100 ГБ',
+    'PRICE_TRAFFIC_10GB': 'Цена пакета трафика 10 ГБ',
+    'PRICE_TRAFFIC_250GB': 'Цена пакета трафика 250 ГБ',
+    'PRICE_TRAFFIC_25GB': 'Цена пакета трафика 25 ГБ',
+    'PRICE_TRAFFIC_500GB': 'Цена пакета трафика 500 ГБ',
+    'PRICE_TRAFFIC_50GB': 'Цена пакета трафика 50 ГБ',
+    'PRICE_TRAFFIC_5GB': 'Цена пакета трафика 5 ГБ',
+    'PRICE_TRAFFIC_UNLIMITED': 'Цена пакета трафика без ограничений',
+    'POSTGRES_DB': 'Имя базы данных PostgreSQL',
+    'REDIS_URL': 'Адрес Redis',
+    'SEVERPAY_MID': 'ID мерчанта SeverPay',
+    'BSCHEK_API_URL': 'Адрес API BSCHEK',
+    'TELEGRAM_API_URL': 'Адрес API Telegram',
+    'LOG_COLORS': 'Цветной вывод журналов',
+    'LOG_DIR': 'Папка для журналов',
+    'LOG_ERROR_FILE': 'Файл журнала ошибок',
+    'LOG_FILE': 'Основной файл журнала',
+    'LOG_INFO_FILE': 'Файл информационного журнала',
+    'LOG_LEVEL': 'Подробность журналирования',
+    'LOG_PAYMENTS_FILE': 'Файл журнала платежей',
+    'LOG_ROTATION_CHAT_ID': 'Чат для отправки архивов журналов',
+    'LOG_ROTATION_COMPRESS': 'Сжимать архивы журналов',
+    'LOG_ROTATION_ENABLED': 'Автоматическая ротация журналов включена',
+    'LOG_ROTATION_KEEP_DAYS': 'Сколько дней хранить журналы',
+    'LOG_ROTATION_SEND_TO_TELEGRAM': 'Отправлять архивы журналов в Telegram',
+    'LOG_ROTATION_TIME': 'Время ротации журналов',
+    'LOG_ROTATION_TOPIC_ID': 'Тема для архивов журналов',
+    'LOG_WARNING_FILE': 'Файл журнала предупреждений',
+    'REMNAWAVE_API_CONNECT_TIMEOUT': 'Тайм-аут подключения к API RemnaWave',
+    'REMNAWAVE_API_KEY': 'Ключ API RemnaWave',
+    'REMNAWAVE_API_REQUESTS_PER_MINUTE': 'Лимит запросов к API RemnaWave в минуту',
+    'REMNAWAVE_API_TOTAL_TIMEOUT': 'Общий тайм-аут запросов к API RemnaWave',
+    'REMNAWAVE_API_URL': 'Адрес API RemnaWave',
+    'REMNAWAVE_AUTH_TYPE': 'Способ авторизации в RemnaWave',
+    'REMNAWAVE_AUTO_SYNC_ENABLED': 'Автоматическая синхронизация с RemnaWave включена',
+    'REMNAWAVE_AUTO_SYNC_TIMES': 'Время автоматической синхронизации с RemnaWave',
+    'REMNAWAVE_CADDY_TOKEN': 'Токен Caddy для RemnaWave',
+    'REMNAWAVE_PASSWORD': 'Пароль RemnaWave',
+    'REMNAWAVE_SECRET_KEY': 'Секретный ключ RemnaWave',
+    'REMNAWAVE_USERNAME': 'Имя пользователя RemnaWave',
+    'REMNAWAVE_USER_DELETE_MODE': 'Как удалять пользователя в RemnaWave',
+    'REMNAWAVE_USER_DESCRIPTION_TEMPLATE': 'Шаблон описания пользователя в RemnaWave',
+    'REMNAWAVE_USER_USERNAME_TEMPLATE': 'Шаблон имени пользователя в RemnaWave',
+    'REMNAWAVE_WEBHOOK_ENABLED': 'Вебхуки RemnaWave включены',
+    'REMNAWAVE_WEBHOOK_NODE_BUFFER_MAX': 'Максимальный буфер событий RemnaWave',
+    'REMNAWAVE_WEBHOOK_NODE_COALESCE_WINDOW_SECONDS': 'Окно объединения событий RemnaWave, секунд',
+    'REMNAWAVE_WEBHOOK_PATH': 'Путь вебхука RemnaWave',
+    'REMNAWAVE_WEBHOOK_SECRET': 'Секрет вебхука RemnaWave',
+    'WEBHOOK_DROP_PENDING_UPDATES': 'Удалять необработанные обновления вебхука',
+    'WEBHOOK_ENQUEUE_TIMEOUT': 'Тайм-аут добавления события вебхука в очередь',
+    'WEBHOOK_IP': 'IP-адрес вебхука',
+    'WEBHOOK_MAX_QUEUE_SIZE': 'Максимальный размер очереди вебхука',
+    'WEBHOOK_NOTIFY_BANDWIDTH_THRESHOLD': 'Порог уведомления об использовании канала связи',
+    'WEBHOOK_NOTIFY_DEVICES': 'Уведомлять об изменении устройств',
+    'WEBHOOK_NOTIFY_FIRST_CONNECTED': 'Уведомлять о первом подключении',
+    'WEBHOOK_NOTIFY_NOT_CONNECTED': 'Уведомлять об отсутствии подключений',
+    'WEBHOOK_NOTIFY_SUB_DELETED': 'Уведомлять об удалении подписки',
+    'WEBHOOK_NOTIFY_SUB_EXPIRED': 'Уведомлять об окончании подписки',
+    'WEBHOOK_NOTIFY_SUB_EXPIRING': 'Уведомлять о скором окончании подписки',
+    'WEBHOOK_NOTIFY_SUB_LIMITED': 'Уведомлять об ограничении подписки',
+    'WEBHOOK_NOTIFY_SUB_REVOKED': 'Уведомлять об отзыве подписки',
+    'WEBHOOK_NOTIFY_SUB_STATUS': 'Уведомлять об изменении статуса подписки',
+    'WEBHOOK_NOTIFY_TORRENT_DETECTED': 'Уведомлять об обнаружении торрентов',
+    'WEBHOOK_NOTIFY_TRAFFIC_RESET': 'Уведомлять о сбросе трафика',
+    'WEBHOOK_NOTIFY_USER_ENABLED': 'Уведомления пользователям от вебхука включены',
+    'WEBHOOK_PATH': 'Путь вебхука',
+    'WEBHOOK_URL': 'Адрес вебхука',
+    'WEBHOOK_WORKERS': 'Количество обработчиков вебхука',
+    'WEBHOOK_WORKER_SHUTDOWN_TIMEOUT': 'Тайм-аут остановки обработчиков вебхука',
+    'WEB_API_ALLOWED_ORIGINS': 'Разрешённые источники запросов Web API',
+    'WEB_API_DEFAULT_TOKEN_NAME': 'Название токена Web API по умолчанию',
+    'WEB_API_DOCS_ENABLED': 'Документация Web API включена',
+    'WEB_API_ENABLED': 'Web API включён',
+    'WEB_API_HOST': 'Хост Web API',
+    'WEB_API_MANUAL_DEPOSIT_MAX_KOPEKS': 'Максимум ручного пополнения через Web API, копейки',
+    'WEB_API_PORT': 'Порт Web API',
+    'WEB_API_REQUEST_LOGGING': 'Журналировать запросы Web API',
+    'WEB_API_TITLE': 'Заголовок Web API',
+    'WEB_API_TOKEN_HASH_ALGORITHM': 'Алгоритм хэширования токенов Web API',
+    'WEB_API_VERSION': 'Версия Web API',
+    'WEB_API_WORKERS': 'Количество обработчиков Web API',
+})
+
+
+# Translate ordinary words in setting keys throughout the panel while keeping
+# provider names, protocols, and standard abbreviations in their usual form.
+_SETTING_WORDS_RU: dict[str, str] = dict(
+    item.split('=', 1)
+    for item in '''
+ACCESS=Доступ
+ACTION=Действие
+ACTIVATE=Активировать
+ACTIVATION=Активация
+ACTIVE=Активно
+ADD=Добавление
+ADDONS=Дополнения
+ADDRESS=Адрес
+ADMIN=Администраторские
+ADMINS=Администраторы
+AFTER=После
+AGE=Срок
+ALLOW=Разрешить
+ALLOWED=Разрешённые
+AMOUNT=Сумма
+ARCHIVE=Архив
+ATTEMPTS=Попытки
+AUTO=Автоматически
+AUTOPURCHASE=Автопокупка
+AVAILABLE=Доступные
+BACKUP=Резервная копия
+BALANCE=Баланс
+BAN=Блокировка
+BANNED=Заблокированные
+BASE=Базовый
+BATCH=Пакет
+BEFORE=До
+BELOW=Ниже
+BLACKLIST=Чёрный список
+BONUS=Бонус
+BUFFER=Буфер
+BUTTON=Кнопка
+BUTTONS=Кнопки
+BUY=Покупка
+CACHE=Кэш
+CALLBACK=Обратный вызов
+CARD=Карта
+CART=Корзина
+CANDIDATE=Кандидат
+CHANGE=Изменение
+CHANNEL=Канал
+CHAT=Чат
+CHECK=Проверка
+CHECKS=Проверки
+CHOICE=Выбор
+CODE=Код
+CODEWORD=Кодовое слово
+COMMISSION=Комиссия
+COMPRESS=Сжимать
+COMPRESSION=Сжатие
+CONCURRENCY=Параллельность
+CONFIG=Настройки
+CONNECT=Подключение
+CONNECTED=Подключённые
+CONNECTION=Соединение
+CONSENT=Согласие
+CONTESTS=Конкурсы
+COOLDOWN=Пауза
+COST=Стоимость
+COUNTER=Счётчик
+CUSTOM=Пользовательский
+DAILY=Ежедневно
+DATE=Дата
+DAY=День
+DAYS=Дней
+DEFAULT=По умолчанию
+DELAY=Задержка
+DELETE=Удаление
+DELETED=Удалённые
+DEPOSIT=Пополнение
+DEPOSITS=Пополнения
+DEPTH=Глубина
+DESCRIPTION=Описание
+DESTINATION=Назначение
+DETECTED=Обнаружено
+DEVICE=Устройство
+DEVICES=Устройства
+DIR=Папка
+DIRECT=Прямой
+DISABLE=Отключить
+DISABLED=Отключено
+DISCOUNT=Скидка
+DISCOUNTS=Скидки
+DISPLAY=Отображение
+DISPOSABLE=Одноразовые
+DOMAINS=Домены
+DONATE=Пожертвование
+DOWNGRADE=Понижение тарифа
+DOWNLOAD=Скачивание
+DROP=Сброс
+DURATION=Длительность
+ENABLE=Включить
+ENABLED=Включено
+EMAIL=Электронная почта
+ERROR=Ошибка
+ERRORS=Ошибки
+EXCLUDED=Исключённые
+EXPIRE=Истечение срока
+EXPIRED=Истёкшие
+EXPIRES=Истекает
+EXPIRING=Истекающие
+EXPIRY=Срок действия
+EXTERNAL=Внешний
+EXTRA=Дополнительные
+FAIL=Ошибка
+FAILED=Ошибка
+FAILURE=Сбой
+FALLBACK=Резервный вариант
+FAST=Быстрый
+FILE=Файл
+FILENAME=Имя файла
+FINAL=Итоговый
+FIRST=Первый
+FIXED=Фиксированный
+FORMAT=Формат
+FREE=Бесплатный
+FROM=От
+GATEWAY=Шлюз
+GIFT=Подарок
+GOAL=Цель
+GROUP=Группа
+HIDE=Скрыть
+HOST=Хост
+HOUR=Час
+HOURS=Часов
+IGNORE=Игнорировать
+IGNORED=Игнорируемые
+IMAGE=Изображение
+INACTIVE=Неактивные
+INCLUDE=Включать
+INFO=Информация
+INFRASTRUCTURE=Инфраструктура
+INLINE=Встроенный
+INTENT=Намерение
+INTERVAL=Интервал
+INVITE=Приглашение
+INVITER=Пригласивший
+INVOICE=Счёт
+ITEMS=Элементы
+JOB=Задача
+KEY=Ключ
+KEYWORDS=Ключевые слова
+KIND=Вид
+LANGUAGE=Язык
+LANGUAGES=Языки
+LAYOUT=Макет
+LEGAL=Юридический
+LEVEL=Уровень
+LEVELS=Уровни
+LIFETIME=Срок действия
+LIMIT=Лимит
+LIMITED=Ограниченный
+LINK=Ссылка
+LINKS=Ссылки
+LOCAL=Локальный
+LOCATION=Расположение
+LOGGING=Ведение журнала
+LOGO=Логотип
+LOGS=Журналы
+LOOKBACK=Период поиска
+MAIN=Основной
+MAINTENANCE=Обслуживание
+MANUAL=Вручную
+MARKUP=Наценка
+MAX=Максимум
+MERCHANT=Мерчант
+MESSAGE=Сообщение
+MESSAGES=Сообщения
+METHOD=Способ оплаты
+METHODS=Способы оплаты
+METRICS=Метрики
+MIN=Минимум
+MINIMUM=Минимум
+MINUTE=Минута
+MINUTES=Минут
+MODE=Режим
+MODERATOR=Модератор
+MONITORED=Отслеживаемые
+MONITORING=Мониторинг
+MONTH=Месяц
+MONTHS=Месяцев
+MULTI=Несколько
+NAME=Название
+NETWORK=Сеть
+NETWORKS=Сети
+NODE=Узел
+NODES=Узлы
+NOTIFICATION=Уведомление
+NOTIFICATIONS=Уведомления
+NOTIFY=Уведомлять
+OFFER=Оферта
+OFFLINE=Офлайн
+ONLY=Только
+ONLINE=Онлайн
+OPEN=Открыть
+ORIGIN=Источник
+ORIGINS=Источники
+OVERFLOW=Переполнение
+PACKAGES=Пакеты
+PAGE=Страница
+PAID=Платный
+PARTNER=Партнёр
+PARTNERS=Партнёры
+PENDING=Ожидающий
+PER=За
+PERCENT=Процент
+PERIOD=Период
+PERIODS=Периоды
+PHONE=Телефон
+POOL=Пул
+PORT=Порт
+PASSWORD=Пароль
+PATH=Путь
+PRECHECKED=Отмечено заранее
+PREFIX=Префикс
+PREVIEW=Предпросмотр
+PRICE=Цена
+PRIVACY=Конфиденциальность
+PRIVATE=Закрытый
+PRODUCT=Товар
+PRODUCTS=Товары
+PRODUCTION=Рабочий режим
+PROGRAM=Программа
+PROJECT=Проект
+PROMO=Промо
+PROVIDER=Провайдер
+PROXIES=Прокси
+PROXY=Прокси
+PUBLIC=Публичный
+PURCHASE=Покупка
+PURCHASES=Покупки
+QUEUE=Очередь
+RADIUS=Радиус
+RATE=Ставка
+RATIO=Соотношение
+READ=Чтение
+RECEIPT=Чек
+RECONCILE=Сверка
+RECURRING=Повторный
+REDIRECT=Перенаправление
+REFERENCE=Эталон
+REFRESH=Обновление
+REGISTER=Регистрация
+REGISTRATION=Регистрация
+REMAINING=Оставшиеся
+REMINDER=Напоминание
+RENEWAL=Продление
+RENEWALS=Продления
+REPEAT=Повтор
+REPLY=Ответ
+REPORTS=Отчёты
+REQUEST=Запрос
+REQUESTS=Запросы
+REQUIRE=Требовать
+REQUIRED=Обязательный
+REQUISITES=Реквизиты
+RESEND=Повторная отправка
+RESET=Сброс
+RESTRICTION=Ограничение
+RETENTION=Срок хранения
+RETRY=Повторная попытка
+RETURN=Возврат
+REVIEW=Проверка
+REVOKE=Отзыв
+REVOKED=Отозванные
+REWARD=Вознаграждение
+RICH=Расширенный
+ROTATION=Ротация
+ROUNDING=Округление
+RUN=Запуск
+SALES=Продажи
+SANDBOX=Песочница
+SCHEME=Схема
+SECTION=Раздел
+SELECTION=Выбор
+SECONDS=Секунд
+SECRET=Секрет
+SEND=Отправка
+SERVER=Сервер
+SERVICE=Сервис
+SERVICES=Сервисы
+SHOP=Магазин
+SHORT=Короткий
+SHUTDOWN=Остановка
+SIGNING=Подписание
+SIMPLE=Простой
+SIZE=Размер
+SKIP=Пропустить
+SNAPSHOT=Снимок
+START=Запуск
+STATIC=Статический
+STATUS=Статус
+STORAGE=Хранилище
+STRATEGY=Стратегия
+STYLE=Стиль
+SUB=Подписка
+SUBJECT=Назначение
+SUBSCRIPTION=Подписка
+SUBSCRIPTIONS=Подписки
+SUCCESS=Успех
+SUPPORT=Поддержка
+SUSPICIOUS=Подозрительный
+SWITCH=Смена
+SYNC=Синхронизация
+SYSTEM=Система
+TAG=Метка
+TARGET=Цель
+TARIFF=Тариф
+TEMPLATE=Шаблон
+TERMINAL=Терминал
+TEST=Тестовый
+TEXT=Текст
+THRESHOLD=Порог
+TICKET=Обращение
+TICKETS=Обращения
+TIERS=Уровни
+TIME=Время
+TIMEOUT=Тайм-аут
+TIMES=Раз
+TIMEZONE=Часовой пояс
+TITLE=Заголовок
+TOPIC=Тема
+TOPUP=Пополнение
+TOTAL=Всего
+TRAFFIC=Трафик
+TRIAL=Пробный период
+TRIALS=Пробные периоды
+TRIGGER=Условие запуска
+TRUSTED=Доверенные
+TYPE=Тип
+TYPES=Типы
+UNLIMITED=Без ограничений
+UNSUBSCRIBE=Отписка
+UNSUBSCRIBED=Не подписан
+UPDATE=Обновление
+UPDATES=Обновления
+UPGRADE=Повышение тарифа
+UPLOAD=Загрузка
+USE=Использовать
+USER=Пользователь
+USERNAME=Имя пользователя
+VALID=Действительный
+VERIFICATION=Проверка
+VERIFY=Проверить
+VERSION=Версия
+VISIBLE=Показывать
+WARNING=Предупреждение
+WEBSITE=Сайт
+WINDOW=Окно
+WITHDRAWAL=Вывод средств
+WORD=Слово
+WORKER=Обработчик
+WORKERS=Обработчики
+CURRENCY=Валюта
+PAYMENT=Платёж
+ACCEPT=Принятие
+ALERT=Оповещение
+ALGORITHM=Алгоритм
+APP=Приложение
+ASSET=Актив
+ASSETS=Активы
+AUTH=Авторизация
+AUTOPAY=Автопродление
+BANDWIDTH=Пропускная способность
+BUNDLE=Пакет
+CADDY=Caddy
+CERT=Сертификат
+CERTS=Сертификаты
+CLIENT=Клиент
+COALESCE=Объединение
+CONCURRENT=Одновременный
+CONV=Конверсия
+DATABASE=База данных
+DEEP=Расширенный
+DOCS=Документация
+EFFECT=Эффект
+ENQUEUE=Постановка в очередь
+ENCRYPTION=Шифрование
+ENVIRONMENT=Среда
+EXPECTED=Ожидаемый
+FAQ=Частые вопросы
+FOR=Для
+HASH=Хэш
+IFRAME=IFrame
+INT=Международный
+ISSUER=Издатель
+KEEP=Поддержание
+LOGIN=Вход
+LOCALES=Локали
+LOW=Низкий
+MAILTO=Адрес почты
+MEDIA=Медиафайл
+MEASUREMENT=Измерение
+MENU=Меню
+MID=MID
+MINIAPP=Mini App
+MOBILE=Мобильный
+MSG=Сообщение
+NALOG=Налоговая
+NALOGO=Налого
+NOT=Не
+ORG=Организация
+PAYMENTS=Платежи
+POLICY=Политика
+POSTBACK=Постбэк
+PUNISHMENT=Наказание
+QUALITY=Качество
+REFERRAL=Реферальный
+RENEWALS=Продления
+REPO=Репозиторий
+RESULT=Результат
+ROOT=Корневой
+RULES=Правила
+SIGNATURE=Подпись
+SKIN=Оформление
+SQUAD=Сквад
+STARS=Stars
+TTL=TTL
+USERPIC=Аватар пользователя
+VIDEO=Видео
+WIFI=Wi-Fi
+HWID=HWID
+JPEG=JPEG
+DIMENSION=Размер
+RECURRENT=Повторный
+TESTNET=Тестовая сеть
+PASSPHRASE=Парольная фраза
+DEBUG=Отладка
+KOPEKS=Копеек
+LOG=Журнал
+CABINET=Личный кабинет
+GRACE=Grace
+JUPITER=Юпитер
+KASSA=Касса
+REMNA=RemnaWave
+SQUAD=Сквад
+TTL=TTL
+INT=Международный
+LOW=Низкий
+MSG=Сообщение
+AUTH=Авторизация
+STARS=Stars
+ORG=Организация
+USERPIC=Аватар пользователя
+COALESCE=Объединение
+BSCHEK=BSCHEK
+NALOGO=Налого
+'''.strip().splitlines()
+)
+
+_SETTING_BRANDS: dict[str, str] = {
+    'ANTILOPAY': 'Antilopay', 'AURAPAY': 'AuraPay', 'ANDROID': 'Android', 'API': 'API',
+    'APAY': 'Apple Pay', 'APPLE': 'Apple', 'BSCHEK': 'BSCHEK', 'CISPAY': 'cisPay',
+    'CLOUDPAYMENTS': 'CloudPayments', 'CRYPTOBOT': 'CryptoBot', 'CRYPTOLINK': 'Cryptolink',
+    'DISCORD': 'Discord', 'DONUT': 'Donut', 'ELPLAT': 'Elplat', 'ETOPLATEZHI': 'Этоплатежи',
+    'FREEKASSA': 'FreeKassa', 'GITHUB': 'GitHub', 'GOOGLE': 'Google', 'HAPP': 'Happ',
+    'HELEKET': 'Heleket', 'HMAC': 'HMAC', 'HTTP': 'HTTP', 'ID': 'ID', 'IDS': 'ID',
+    'INCY': 'INCY', 'INN': 'ИНН', 'IP': 'IP', 'IOS': 'iOS', 'JWT': 'JWT', 'LAVA': 'Lava',
+    'MACOS': 'macOS', 'MULENPAY': 'МуленПэй', 'OAUTH': 'OAuth', 'OIDC': 'OIDC',
+    'OVERPAY': 'Overpay', 'P12': 'P12', 'PAL24': 'PAL24', 'PARITYPAY': 'ParityPay',
+    'PAYPEAR': 'PayPear', 'PC': 'ПК', 'PLATEGA': 'Platega', 'POSTGRES': 'PostgreSQL',
+    'REDIS': 'Redis', 'REMNAWAVE': 'RemnaWave', 'RIOPAY': 'RioPay', 'ROBOKASSA': 'Robokassa',
+    'JUPITER': 'Jupiter', 'KASSA': 'KassaAI', 'GRACE': 'Grace',
+    'ROLLYPAY': 'RollyPay', 'S2S': 'S2S', 'SBERPAY': 'SberPay', 'SBP': 'СБП',
+    'SEVERPAY': 'SeverPay', 'SLA': 'SLA', 'SMTP': 'SMTP', 'SQLITE': 'SQLite', 'SSL': 'SSL',
+    'TABPAY': 'TabPay', 'TELEGRAM': 'Telegram', 'TLS': 'TLS', 'TOKEN': 'токен',
+    'TORRENT': 'торрент', 'TRIBUTE': 'Tribute', 'URL': 'URL', 'UUID': 'UUID', 'VAT': 'НДС',
+    'VK': 'VK', 'WATA': 'Wata', 'WEB': 'веб', 'WEBAPP': 'веб-приложение', 'WEBHOOK': 'вебхук',
+    'WIDGET': 'виджет', 'WINDOWS': 'Windows', 'YANDEX': 'Яндекс', 'YOOKASSA': 'ЮKassa',
+    'EUR': 'EUR', 'RUB': 'RUB', 'GB': 'ГБ', 'MB': 'МБ', 'QR': 'QR', 'RU': 'RU', 'UA': 'UA',
+    'FA': 'FA', 'ZH': 'ZH',
+}
+
+_PAYMENT_SETTING_CATEGORIES = frozenset({
+    'ANTILOPAY', 'APPLE', 'AURAPAY', 'CISPAY', 'CLOUDPAYMENTS', 'CRYPTOBOT', 'DONUT',
+    'ELPLAT', 'ETOPLATEZHI', 'FREEKASSA', 'HELEKET', 'JUPITER', 'KASSA_AI', 'LAVA',
+    'MULENPAY', 'OVERPAY', 'PAL24', 'PARITYPAY', 'PAYPEAR', 'PLATEGA', 'RIOPAY',
+    'ROBOKASSA', 'ROLLYPAY', 'SEVERPAY', 'TABPAY', 'TRIBUTE', 'WATA', 'YOOKASSA',
+})
+
+_PAYMENT_SETTING_SUFFIXES_RU: dict[str, str] = {
+    'CARD_BUTTON_VISIBLE': 'Показывать кнопку оплаты картой',
+    'SBP_BUTTON_VISIBLE': 'Показывать кнопку оплаты по СБП',
+    'PURCHASE_FAILURE_LIMIT_PER_HOUR': 'Лимит неудачных покупок за час',
+    'PURCHASE_RATE_LIMIT_PER_MINUTE': 'Лимит запросов на покупку в минуту',
+    'PAYMENT_LIFETIME_MINUTES': 'Срок действия платежа, минут',
+    'INVOICE_LIFETIME_MINUTES': 'Срок действия счёта, минут',
+    'MAX_CONCURRENT_REQUESTS': 'Максимум одновременных запросов',
+    'MAX_AMOUNT_KOPEKS': 'Максимальная сумма, копейки',
+    'MIN_AMOUNT_KOPEKS': 'Минимальная сумма, копейки',
+    'CARD_DISPLAY_NAME': 'Название оплаты картой',
+    'SBP_DISPLAY_NAME': 'Название оплаты по СБП',
+    'SBERPAY_DISPLAY_NAME': 'Название оплаты через SberPay',
+    'SBP_QR_DISPLAY_NAME': 'Название оплаты по QR через СБП',
+    'API_CONNECT_TIMEOUT': 'Тайм-аут соединения с API',
+    'API_READ_TIMEOUT': 'Тайм-аут ожидания ответа API',
+    'PUBLIC_KEY_CACHE_SECONDS': 'Срок кэширования открытого ключа, секунд',
+    'WEBHOOK_MAX_AGE_SECONDS': 'Максимальный возраст вебхука, секунд',
+    'LINK_TTL_MINUTES': 'Срок действия платёжной ссылки, минут',
+    'INVOICE_EXPIRES_HOURS': 'Срок действия счёта, часов',
+    'PAYMENT_TIMEOUT_SECONDS': 'Тайм-аут платежа, секунд',
+    'MAX_AMOUNT': 'Максимальная сумма платежа',
+    'MIN_AMOUNT': 'Минимальная сумма платежа',
+    'ACTIVE_METHODS': 'Доступные способы оплаты',
+    'INLINE_METHODS': 'Способы оплаты в меню бота',
+    'CARD_BUTTON_TEXT': 'Текст кнопки оплаты картой',
+    'SBP_BUTTON_TEXT': 'Текст кнопки оплаты по СБП',
+    'SBP_DIRECT_QR': 'Прямая оплата по QR через СБП',
+    'TRUSTED_PROXY_NETWORKS': 'Доверенные сети прокси',
+    'DEFAULT_RECEIPT_EMAIL': 'Почта для чеков по умолчанию',
+    'METHOD_DESCRIPTION': 'Описание способа оплаты',
+    'PAYMENT_DESCRIPTION': 'Описание платежа',
+    'PRODUCT_DESCRIPTION': 'Описание товара',
+    'PRODUCT_NAME': 'Название товара',
+    'PRODUCT_TYPE': 'Тип товара',
+    'PAYMENT_SUBJECT': 'Предмет платежа',
+    'PAYMENT_SYSTEM_ID': 'ID платёжной системы',
+    'MERCHANT_LOGIN': 'Логин продавца',
+    'MERCHANT_ID': 'ID продавца',
+    'PROJECT_ID': 'ID проекта',
+    'TERMINAL_PUBLIC_ID': 'Публичный ID терминала',
+    'SHOP_ID': 'ID магазина',
+    'PAYMENT_MODE': 'Режим оплаты',
+    'PAYMENT_METHODS': 'Способы оплаты',
+    'PAYMENT_METHOD': 'Способ оплаты',
+    'DEFAULT_CURRENCY': 'Валюта по умолчанию',
+    'DEFAULT_NETWORK': 'Сеть по умолчанию',
+    'DEFAULT_ASSET': 'Актив по умолчанию',
+    'CURRENCY': 'Валюта платежа',
+    'DISPLAY_NAME': 'Название в меню оплаты',
+    'DESCRIPTION': 'Описание платёжного сервиса',
+    'ENABLED': 'Платёжный сервис включён',
+    'RECURRENT_ENABLED': 'Повторные платежи включены',
+    'RECURRENT_REQUIRED': 'Требовать повторный платёж',
+    'SBP_QR_ENABLED': 'Оплата по QR через СБП включена',
+    'SBP_ENABLED': 'Оплата по СБП включена',
+    'SBERPAY_ENABLED': 'Оплата через SberPay включена',
+    'CARD_ENABLED': 'Оплата картой включена',
+    'TEST_MODE': 'Тестовый режим',
+    'TESTNET': 'Тестовая сеть',
+    'FAIL_REDIRECT_URL': 'Ссылка после неудачной оплаты',
+    'FAILED_URL': 'Ссылка после неудачной оплаты',
+    'FAIL_URL': 'Ссылка после неудачной оплаты',
+    'SUCCESS_REDIRECT_URL': 'Ссылка после успешной оплаты',
+    'SUCCESS_URL': 'Ссылка после успешной оплаты',
+    'RETURN_URL': 'Ссылка возврата после оплаты',
+    'CALLBACK_URL': 'Адрес callback',
+    'CALLBACK_SECRET': 'Секрет callback',
+    'WEBHOOK_PATH': 'Путь вебхука',
+    'WEBHOOK_SECRET': 'Секрет вебхука',
+    'WEBHOOK_HOST': 'Хост вебхука',
+    'WEBHOOK_PORT': 'Порт вебхука',
+    'API_VERSION': 'Версия API',
+    'API_URL': 'Адрес API',
+    'BASE_URL': 'Базовый адрес API',
+    'API_KEY': 'API-ключ',
+    'API_SECRET': 'Секретный ключ API',
+    'API_TOKEN': 'API-токен',
+    'SECRET_KEY': 'Секретный ключ',
+    'SECRET_ID': 'ID секрета',
+    'SIGNING_SECRET': 'Секрет подписи запросов',
+    'SIGNATURE_TOKEN': 'Токен подписи запросов',
+    'SECRET': 'Секретный ключ',
+    'TOKEN': 'Токен',
+    'PUBLIC_KEY': 'Открытый ключ',
+    'PRIVATE_KEY': 'Закрытый ключ',
+    'PASSWORD': 'Пароль',
+    'PASSWORD1': 'Пароль № 1',
+    'PASSWORD2': 'Пароль № 2',
+    'SHOP_ID': 'ID магазина',
+    'METHOD_ID': 'ID способа оплаты',
+    'RETURN_URL': 'Ссылка возврата после оплаты',
+    'BASE_URL': 'Базовый адрес API',
+    'PORT': 'Порт',
+    'HOST': 'Хост',
+}
 
 
 def _truncate(value: str, max_len: int = 60) -> str:
@@ -54,6 +1052,16 @@ class SettingDefinition:
 
     @property
     def display_name(self) -> str:
+        exact = _SETTING_TITLES_RU.get(self.key)
+        if exact:
+            return exact
+        if self.category_key in _PAYMENT_SETTING_CATEGORIES:
+            for suffix, label in sorted(
+                _PAYMENT_SETTING_SUFFIXES_RU.items(), key=lambda item: len(item[0]), reverse=True
+            ):
+                if self.key.endswith('_' + suffix):
+                    provider = self.category_label.split(' ', 1)[-1]
+                    return f'{label} · {provider}'
         return _title_from_key(self.key)
 
 
@@ -134,7 +1142,7 @@ class BotConfigurationService:
         'REGISTRATION_ACCESS': '🔐 Регистрация и доступ',
         'LOCALIZATION': '🌍 Языки интерфейса',
         'CHANNEL': '📣 Обязательная подписка',
-        'TIMEZONE': '🗂 Timezone',
+        'TIMEZONE': '🗂 Часовой пояс',
         'PAYMENT': '💳 Общие платежные настройки',
         'PAYMENT_VERIFICATION': '🕵️ Проверка платежей',
         'TELEGRAM': '⭐ Telegram Stars',
@@ -206,6 +1214,32 @@ class BotConfigurationService:
         'INFO_PAGES': '📄 Инфо-страницы',
         'GRACE_ACCESS': '🛟 Grace-доступ',
         'BSCHEK': '📶 BSCHEKER (bschekbot)',
+        'APPLE': '🍎 Apple In-App Purchase',
+        'BAN': '🚫 Система блокировок',
+        'BLACKLIST': '📋 Чёрный список',
+        'BOT': '🤖 Параметры бота',
+        'CABINET': '🏠 Личный кабинет',
+        'CART': '🛒 Корзина',
+        'CONTESTS': '🏆 Конкурсы',
+        'DAILY': '🕒 Ежедневные проверки',
+        'DISPOSABLE': '📧 Проверка одноразовой почты',
+        'EMAIL': '✉️ Электронная почта',
+        'MEDIA': '🖼️ Медиафайлы',
+        'MENU': '📋 Главное меню',
+        'NALOGO': '🧾 Налого',
+        'OAUTH': '🔐 Вход через OAuth',
+        'PRICE': '💵 Ценообразование',
+        'PROXY': '🌐 Прокси',
+        'SERVER': '🖥️ Сервер',
+        'SERVICE': 'ℹ️ Информация о сервисе',
+        'SUBSCRIPTION': '📅 Управление подпиской',
+        'TARIFF': '🔀 Смена тарифа',
+        'TEST': '🧪 Тестовые настройки',
+        'ELPLAT': '💳 Elplat',
+        'ROBOKASSA': '💳 Robokassa',
+        'S2S': '🔁 Уведомления S2S',
+        'SMTP': '✉️ Почтовый сервер SMTP',
+        'YANDEX': '📊 Яндекс',
     }
 
     CATEGORY_DESCRIPTIONS: dict[str, str] = {

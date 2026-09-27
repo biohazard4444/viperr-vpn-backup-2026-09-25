@@ -793,16 +793,17 @@ async def get_payment_methods(
         definitions = settings.get_platega_method_definitions()
         options: list[MiniAppPaymentOption] = []
 
-        for method_code in platega_methods:
-            info = definitions.get(method_code, {})
+        method_options = platega_methods if settings.PLATEGA_INLINE_METHODS else [0]
+        for method_code in method_options:
+            info = definitions.get(method_code, {}) if method_code > 0 else {}
             options.append(
                 MiniAppPaymentOption(
                     id=str(method_code),
                     icon=info.get('icon') or ('🏦' if method_code == 2 else '💳'),
                     title_key=f'topup.method.platega.option.{method_code}.title',
                     description_key=f'topup.method.platega.option.{method_code}.description',
-                    title=info.get('title') or info.get('name') or f'Platega {method_code}',
-                    description=info.get('description') or info.get('name'),
+                    title=info.get('title') or info.get('name') or settings.get_platega_display_name(),
+                    description=info.get('description') or info.get('name') or 'Выберите способ оплаты на странице',
                 )
             )
 
@@ -1098,14 +1099,17 @@ async def create_payment_link(
             raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='Amount exceeds maximum')
 
         active_methods = settings.get_platega_active_methods()
-        method_option = payload.payment_option or str(active_methods[0])
-        try:
-            method_code = int(str(method_option).strip())
-        except (TypeError, ValueError):
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='Invalid Platega payment option')
+        if not settings.PLATEGA_INLINE_METHODS:
+            method_code = 0
+        else:
+            method_option = payload.payment_option or str(active_methods[0])
+            try:
+                method_code = int(str(method_option).strip())
+            except (TypeError, ValueError):
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='Invalid Platega payment option')
 
-        if method_code not in active_methods:
-            raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='Selected Platega method is unavailable')
+            if method_code not in active_methods:
+                raise HTTPException(status.HTTP_400_BAD_REQUEST, detail='Selected Platega method is unavailable')
 
         payment_service = PaymentService()
         result = await payment_service.create_platega_payment(
@@ -1131,7 +1135,7 @@ async def create_payment_link(
                 'local_payment_id': result.get('local_payment_id'),
                 'payment_id': result.get('transaction_id'),
                 'correlation_id': result.get('correlation_id'),
-                'selected_option': str(method_code),
+                'selected_option': str(method_code) if method_code > 0 else None,
                 'payload': result.get('payload'),
                 'requested_at': _current_request_timestamp(),
             },

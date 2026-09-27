@@ -985,7 +985,11 @@ class PlategaPaymentMixin:
             )
 
         platega_name = settings.get_platega_display_name()
-        method_display = settings.get_platega_method_display_name(payment.payment_method_code)
+        method_display = (
+            settings.get_platega_method_display_name(payment.payment_method_code)
+            if payment.payment_method_code > 0
+            else ''
+        )
         description = (
             f'Пополнение через {platega_name} ({method_display})'
             if method_display
@@ -1081,7 +1085,11 @@ class PlategaPaymentMixin:
             except Exception as error:
                 logger.error('Ошибка отправки админ уведомления Platega', error=error)
 
-        method_title = settings.get_platega_method_display_title(payment.payment_method_code)
+        method_title = (
+            settings.get_platega_method_display_title(payment.payment_method_code)
+            if payment.payment_method_code > 0
+            else settings.get_platega_display_name()
+        )
 
         if getattr(self, 'bot', None) and user.telegram_id and settings.is_notifications_enabled():
             try:

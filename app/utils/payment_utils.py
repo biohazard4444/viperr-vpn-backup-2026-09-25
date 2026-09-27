@@ -129,9 +129,9 @@ def get_available_payment_methods() -> list[dict[str, str]]:
             methods.append(
                 {
                     'id': 'platega',
-                    'name': 'Банковская карта',
+                    'name': platega_name,
                     'icon': '💳',
-                    'description': f'через {platega_name} (карты + СБП)',
+                    'description': 'выбор способа оплаты на странице',
                     'callback': 'topup_platega',
                 }
             )

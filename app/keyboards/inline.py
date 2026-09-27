@@ -866,9 +866,6 @@ def get_info_menu_keyboard(
     buttons.append(
         [InlineKeyboardButton(text=texts.t('MENU_TARIFF_PRICES', '💳 Тарифы и цены'), callback_data='menu_tariff_prices')]
     )
-    if _is_support_enabled():
-        buttons.append([InlineKeyboardButton(text=texts.MENU_SUPPORT, callback_data='menu_support')])
-
     if show_rules:
         buttons.append([InlineKeyboardButton(text=texts.MENU_RULES, callback_data='menu_rules')])
 
@@ -1788,12 +1785,21 @@ def get_payment_methods_keyboard(amount_kopeks: int, language: str = DEFAULT_LAN
     if settings.is_platega_enabled() and settings.get_platega_active_methods():
         platega_name = settings.get_platega_display_name()
         if settings.PLATEGA_INLINE_METHODS:
+            method_title_overrides = {
+                2: '🏦 СБП +8%',
+                13: '🪙 КРИПТА +5%',
+            }
             for method_code in settings.get_platega_active_methods():
-                title = settings.get_platega_method_display_title(method_code)
+                title = method_title_overrides.get(
+                    method_code, settings.get_platega_method_display_title(method_code)
+                )
+                button_text = (
+                    title if method_code in method_title_overrides else f'{title} ({platega_name})'
+                )
                 keyboard.append(
                     [
                         InlineKeyboardButton(
-                            text=f'{title} ({platega_name})',
+                            text=button_text,
                             callback_data=_build_callback(f'platega_m{method_code}'),
                         )
                     ]
@@ -2354,7 +2360,7 @@ def get_payment_methods_keyboard(amount_kopeks: int, language: str = DEFAULT_LAN
         )
         has_direct_payment_methods = True
 
-    if settings.is_support_topup_enabled():
+    if settings.is_support_topup_enabled() and not has_direct_payment_methods:
         keyboard.append(
             [
                 InlineKeyboardButton(

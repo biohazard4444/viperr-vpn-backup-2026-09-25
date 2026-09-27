@@ -4086,8 +4086,8 @@ async def handle_trial_payment_method(callback: types.CallbackQuery, db_user: Us
                 await callback.answer('❌ Platega не настроена', show_alert=True)
                 return
 
-            # Используем первый активный метод
-            method_code = active_methods[0]
+            # Generic checkout leaves method selection to Platega's hosted page.
+            method_code = 0 if not settings.PLATEGA_INLINE_METHODS else active_methods[0]
 
             payment_result = await payment_service.create_platega_payment(
                 db=db,

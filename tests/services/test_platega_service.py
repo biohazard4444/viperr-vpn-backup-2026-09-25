@@ -22,7 +22,9 @@ def _configure_platega(monkeypatch: pytest.MonkeyPatch, **overrides) -> None:
         monkeypatch.setattr(settings, key, value, raising=False)
 
 
-async def _captured_create_endpoint(monkeypatch: pytest.MonkeyPatch, service: PlategaService) -> str:
+async def _captured_create_endpoint(
+    monkeypatch: pytest.MonkeyPatch, service: PlategaService, payment_method: int = 2
+) -> str:
     captured: dict[str, str] = {}
 
     async def fake_request(method, endpoint, **kwargs):
@@ -31,7 +33,7 @@ async def _captured_create_endpoint(monkeypatch: pytest.MonkeyPatch, service: Pl
         return {'transactionId': 'tx', 'status': 'PENDING'}
 
     monkeypatch.setattr(service, '_request', fake_request)
-    await service.create_payment(payer=PAYER, payment_method=2, amount=100.0, currency='RUB')
+    await service.create_payment(payer=PAYER, payment_method=payment_method, amount=100.0, currency='RUB')
     assert captured['method'] == 'POST'
     return captured['endpoint']
 
@@ -71,13 +73,20 @@ async def test_create_payment_defaults_to_v1_endpoint(monkeypatch: pytest.Monkey
     assert await _captured_create_endpoint(monkeypatch, service) == '/transaction/process'
 
 
-async def test_create_payment_uses_v2_endpoint_when_configured(monkeypatch: pytest.MonkeyPatch) -> None:
+async def test_selected_method_uses_pinned_v1_endpoint_when_v2_configured(monkeypatch: pytest.MonkeyPatch) -> None:
     _configure_platega(monkeypatch, PLATEGA_API_VERSION='v2')
 
     service = PlategaService()
 
     assert service.api_version == 'v2'
-    assert await _captured_create_endpoint(monkeypatch, service) == '/v2/transaction/process'
+    assert await _captured_create_endpoint(monkeypatch, service) == '/transaction/process'
+
+
+async def test_generic_checkout_keeps_configured_v2_endpoint(monkeypatch: pytest.MonkeyPatch) -> None:
+    _configure_platega(monkeypatch, PLATEGA_API_VERSION='v2')
+    service = PlategaService()
+
+    assert await _captured_create_endpoint(monkeypatch, service, payment_method=0) == '/v2/transaction/process'
 
 
 async def test_base_url_version_suffix_forces_version_and_is_stripped(monkeypatch: pytest.MonkeyPatch) -> None:
@@ -89,7 +98,7 @@ async def test_base_url_version_suffix_forces_version_and_is_stripped(monkeypatc
 
     assert service.base_url == 'https://app.platega.io'
     assert service.api_version == 'v2'
-    assert await _captured_create_endpoint(monkeypatch, service) == '/v2/transaction/process'
+    assert await _captured_create_endpoint(monkeypatch, service, payment_method=0) == '/v2/transaction/process'
 
 
 async def test_get_transaction_stays_unversioned(monkeypatch: pytest.MonkeyPatch) -> None:
