@@ -37,7 +37,14 @@ def _parse_next_charge(raw: Any) -> datetime | None:
 
 
 def _payment_amount_and_currency_match(payment: Any, payload: dict[str, Any]) -> bool:
-    """Require provider-confirmed order amount and currency before crediting it."""
+    """Require provider-confirmed currency and the expected local order amount.
+
+    The callback/status lookup has already been matched to this local payment by
+    its Platega transaction ID or correlation token. New payments opt in to a
+    higher provider-reported payer total because payment fees may be included;
+    legacy payments keep exact matching so an already fulfilled order is not
+    automatically replayed. Finalization credits only the local order amount.
+    """
     details = payload.get('paymentDetails')
     source = details if isinstance(details, dict) else payload
     currency = str(source.get('currency') or '').upper()
@@ -47,7 +54,19 @@ def _payment_amount_and_currency_match(payment: Any, payload: dict[str, Any]) ->
         amount = Decimal(str(source.get('amount')))
     except (InvalidOperation, TypeError, ValueError):
         return False
-    return amount.is_finite() and amount * 100 == payment.amount_kopeks
+    if not amount.is_finite():
+        return False
+
+    amount_kopeks = amount * 100
+    if amount_kopeks == payment.amount_kopeks:
+        return True
+
+    metadata = getattr(payment, 'metadata_json', None)
+    return (
+        amount_kopeks > payment.amount_kopeks
+        and isinstance(metadata, dict)
+        and metadata.get('platega_allow_provider_fee_inclusive_amount') is True
+    )
 
 
 class PlategaPaymentMixin:
@@ -137,6 +156,7 @@ class PlategaPaymentMixin:
             'raw_response': response,
             'language': language,
             'selected_method': payment_method_code,
+            'platega_allow_provider_fee_inclusive_amount': True,
         }
 
         payment_module = import_module('app.services.payment_service')
