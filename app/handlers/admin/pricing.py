@@ -1,6 +1,7 @@
 from collections.abc import Iterable
 from dataclasses import dataclass
 from decimal import ROUND_HALF_UP, Decimal, InvalidOperation
+import html
 from typing import Any
 
 import structlog
@@ -11,6 +12,7 @@ from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.config import settings
 from app.database.models import User
+from app.database.crud.tariff import get_all_tariffs, get_tariff_by_id, update_tariff, load_period_prices_from_db
 from app.localization.texts import get_texts
 from app.services.system_settings_service import bot_configuration_service
 from app.states import PricingStates
@@ -832,6 +834,8 @@ async def _render_message(
     try:
         await message.edit_text(text, reply_markup=keyboard, parse_mode='HTML')
     except TelegramBadRequest as error:  # message changed elsewhere
+        if 'message is not modified' in str(error).lower():
+            return
         logger.debug('Failed to edit pricing message', error=error)
         await message.answer(text, reply_markup=keyboard, parse_mode='HTML')
 
@@ -906,6 +910,72 @@ def _resolve_label(section: str, key: str, language: str) -> str:
     return key
 
 
+async def _build_tariff_pricing(db: AsyncSession, language: str) -> tuple[str, types.InlineKeyboardMarkup]:
+    tariffs = await get_all_tariffs(db, include_inactive=True)
+    lines = ['💰 <b>Цены действующих тарифов</b>', 'Изменения здесь используются при покупке и продлении.', '']
+    rows = []
+    for tariff in tariffs:
+        name = html.escape(tariff.name)
+        status = 'активен' if tariff.is_active else 'скрыт'
+        lines.append(f'<b>{name}</b> — {status}')
+        lines.append(f'Устройства: {tariff.device_limit}; трафик: {_format_traffic_label(tariff.traffic_limit_gb, _language_code(language))}')
+        if tariff.is_daily:
+            lines.append(f'За день: {settings.format_price(tariff.daily_price_kopeks or 0)}')
+        else:
+            for days, price in sorted((tariff.period_prices or {}).items(), key=lambda item: int(item[0])):
+                label = _format_period_label(int(days), _language_code(language))
+                lines.append(f'• {label} — {settings.format_price(price)}')
+                rows.append([types.InlineKeyboardButton(
+                    text=f'{tariff.name} · {label} · {settings.format_price(price)}',
+                    callback_data=f'admin_pricing_tariff_edit:{tariff.id}:{days}',
+                )])
+        rows.append([types.InlineKeyboardButton(
+            text=f'⚙️ Лимиты и параметры · {tariff.name}', callback_data=f'admin_tariff_view:{tariff.id}',
+        )])
+        lines.append('')
+    if not tariffs:
+        lines.append('Тарифы ещё не созданы.')
+    rows.extend([
+        [types.InlineKeyboardButton(text='📦 Управление тарифами', callback_data='admin_tariffs')],
+        [types.InlineKeyboardButton(text='🎁 Пробный период', callback_data='admin_pricing_section:trial')],
+        [types.InlineKeyboardButton(text=get_texts(language).BACK, callback_data='admin_panel')],
+    ])
+    return '\n'.join(lines), types.InlineKeyboardMarkup(inline_keyboard=rows)
+
+
+async def _redirect_tariff_settings(callback, db_user, db, state, section=None):
+    if not settings.is_tariffs_mode() or section == 'trial':
+        return False
+    text, keyboard = await _build_tariff_pricing(db, db_user.language)
+    await _render_message(callback.message, text, keyboard)
+    await state.clear()
+    await callback.answer('Параметры меняются в выбранном тарифе.', show_alert=True)
+    return True
+
+
+@admin_required
+@error_handler
+async def start_tariff_price_edit(callback: types.CallbackQuery, db_user: User, db: AsyncSession, state: FSMContext):
+    _, tariff_id, days = callback.data.split(':')
+    tariff = await get_tariff_by_id(db, int(tariff_id))
+    if not settings.is_tariffs_mode() or not tariff or days not in (tariff.period_prices or {}):
+        await callback.answer('Тариф или период больше недоступен.', show_alert=True)
+        return
+    await state.clear()
+    await state.update_data(
+        pricing_key=f'PRICE_{days}_DAYS', pricing_section='periods', pricing_mode='price',
+        pricing_tariff_id=tariff.id, pricing_days=days, pricing_original_price=tariff.period_prices[days],
+    )
+    await state.set_state(PricingStates.waiting_for_value)
+    label = f'{html.escape(tariff.name)} · {_format_period_label(int(days), _language_code(db_user.language))}'
+    prompt = _build_price_prompt(get_texts(db_user.language), label, settings.format_price(tariff.period_prices[days]))
+    keyboard = types.InlineKeyboardMarkup(inline_keyboard=[[
+        types.InlineKeyboardButton(text='❌ Отмена', callback_data='admin_pricing'),
+    ]])
+    await _render_message(callback.message, prompt, keyboard)
+    await callback.answer()
+
+
 @admin_required
 @error_handler
 async def show_pricing_menu(
@@ -914,7 +984,10 @@ async def show_pricing_menu(
     db: AsyncSession,
     state: FSMContext,
 ) -> None:
-    text, keyboard = _build_overview(db_user.language)
+    if settings.is_tariffs_mode():
+        text, keyboard = await _build_tariff_pricing(db, db_user.language)
+    else:
+        text, keyboard = _build_overview(db_user.language)
     await _render_message(callback.message, text, keyboard)
     await state.clear()
     await callback.answer()
@@ -929,6 +1002,12 @@ async def show_pricing_section(
     state: FSMContext,
 ) -> None:
     section = callback.data.split(':', 1)[1]
+    if settings.is_tariffs_mode() and section in {'periods', 'period_options', 'core', 'extra', 'traffic', 'traffic_options'}:
+        text, keyboard = await _build_tariff_pricing(db, db_user.language)
+        await _render_message(callback.message, text, keyboard)
+        await state.clear()
+        await callback.answer()
+        return
     text, keyboard = _build_section(section, db_user.language)
     await _render_message(callback.message, text, keyboard)
     await state.clear()
@@ -944,10 +1023,17 @@ async def start_price_edit(
     state: FSMContext,
 ) -> None:
     _, section, key = callback.data.split(':', 2)
+    if settings.is_tariffs_mode() and section != 'trial':
+        text, keyboard = await _build_tariff_pricing(db, db_user.language)
+        await _render_message(callback.message, text, keyboard)
+        await state.clear()
+        await callback.answer('Цены и лимиты меняются в выбранном тарифе.', show_alert=True)
+        return
     texts = get_texts(db_user.language)
     label = _resolve_label(section, key, db_user.language)
 
     await state.update_data(
+        pricing_tariff_id=None,
         pricing_key=key,
         pricing_section=section,
         pricing_message_id=callback.message.message_id,
@@ -987,6 +1073,8 @@ async def start_setting_edit(
         await callback.answer()
         return
 
+    if await _redirect_tariff_settings(callback, db_user, db, state, section):
+        return
     key = _decode_setting_callback_key(raw_key)
     entry = SETTING_ENTRY_BY_KEY.get(key)
     texts = get_texts(db_user.language)
@@ -1003,6 +1091,7 @@ async def start_setting_edit(
         pricing_section=section,
         pricing_message_id=callback.message.message_id,
         pricing_mode=mode,
+        pricing_tariff_id=None,
         pricing_label=label,
     )
     await state.set_state(PricingStates.waiting_for_value)
@@ -1088,7 +1177,7 @@ async def process_pricing_input(
     raw_value = message.text or ''
     if raw_value.strip().lower() in {'cancel', 'отмена'}:
         await state.clear()
-        section_text, section_keyboard = _build_section(section, db_user.language)
+        section_text, section_keyboard = (await _build_tariff_pricing(db, db_user.language)) if settings.is_tariffs_mode() else _build_section(section, db_user.language)
         if message_id:
             await _render_message_by_id(
                 message.bot,
@@ -1122,6 +1211,38 @@ async def process_pricing_input(
             await message.answer(error_text)
             return
 
+    tariff_id = data.get('pricing_tariff_id')
+    if settings.is_tariffs_mode() and not tariff_id and section != 'trial':
+        await state.clear()
+        text, keyboard = await _build_tariff_pricing(db, db_user.language)
+        await message.answer(text, reply_markup=keyboard, parse_mode='HTML')
+        return
+    if tariff_id:
+        tariff = await get_tariff_by_id(db, int(tariff_id))
+        days = str(data['pricing_days'])
+        if not settings.is_tariffs_mode() or not tariff or days not in (tariff.period_prices or {}):
+            await message.answer('Тариф или период изменился. Откройте раздел «Цены» заново.')
+            await state.clear()
+            return
+        await db.refresh(tariff, attribute_names=['period_prices'], with_for_update=True)
+        if days not in tariff.period_prices or tariff.period_prices[days] != data.get('pricing_original_price'):
+            await message.answer('Цена уже изменена в другом разделе. Откройте её заново.')
+            await state.clear()
+            return
+        prices = dict(tariff.period_prices)
+        prices[days] = new_value
+        await update_tariff(db, tariff, period_prices=prices)
+        await load_period_prices_from_db(db)
+        await state.clear()
+        await message.answer('✅ Цена сохранена и применяется при покупке и продлении.')
+        text, keyboard = await _build_tariff_pricing(db, db_user.language)
+        await message.answer(text, reply_markup=keyboard, parse_mode='HTML')
+        return
+
+    if bot_configuration_service.is_env_locked(key):
+        await message.answer('Настройка закреплена в окружении сервера. Изменение не сохранено.')
+        await state.clear()
+        return
     await bot_configuration_service.set_value(db, key, new_value)
     await db.commit()
 
@@ -1186,6 +1307,8 @@ async def toggle_setting(
         await callback.answer()
         return
 
+    if await _redirect_tariff_settings(callback, db_user, db, state, section):
+        return
     key = _decode_setting_callback_key(raw_key)
     entry = SETTING_ENTRY_BY_KEY.get(key)
     if not entry or entry.action != 'toggle':
@@ -1218,6 +1341,8 @@ async def select_setting_choice(
         await callback.answer()
         return
 
+    if await _redirect_tariff_settings(callback, db_user, db, state, section):
+        return
     key = _decode_setting_callback_key(raw_key)
     entry = SETTING_ENTRY_BY_KEY.get(key)
     if not entry or entry.action != 'choice' or not entry.choices:
@@ -1274,6 +1399,9 @@ async def toggle_traffic_package(
     except (ValueError, TypeError):
         await callback.answer()
         return
+    if await _redirect_tariff_settings(callback, db_user, db, state):
+        return
+
 
     texts = get_texts(db_user.language)
     packages = _collect_traffic_packages()
@@ -1325,6 +1453,9 @@ async def toggle_period_option(
     except (ValueError, TypeError):
         await callback.answer()
         return
+    if await _redirect_tariff_settings(callback, db_user, db, state):
+        return
+
 
     texts = get_texts(db_user.language)
 
@@ -1373,6 +1504,7 @@ async def toggle_period_option(
 
 
 def register_handlers(dp: Dispatcher) -> None:
+    dp.callback_query.register(start_tariff_price_edit, F.data.startswith('admin_pricing_tariff_edit:'))
     dp.callback_query.register(
         show_pricing_menu,
         F.data.in_({'admin_pricing', 'admin_subs_pricing'}),

@@ -354,7 +354,7 @@ async def _render_notification_settings_for_state(
             raise
 
 
-@router.callback_query(F.data == 'admin_monitoring')
+@router.callback_query(F.data.in_({'admin_monitoring', 'admin_mon_status'}))
 @admin_required
 async def admin_monitoring_menu(callback: CallbackQuery):
     try:

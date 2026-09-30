@@ -614,7 +614,7 @@ def _build_record(
     )
 
 
-async def _fetch_pal24_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_pal24_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(Pal24Payment)
         .options(selectinload(Pal24Payment.user))
@@ -624,7 +624,7 @@ async def _fetch_pal24_payments(db: AsyncSession, cutoff: datetime) -> list[Pend
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_pal24_pending(payment):
+        if not include_completed and not _is_pal24_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.PAL24,
@@ -640,7 +640,7 @@ async def _fetch_pal24_payments(db: AsyncSession, cutoff: datetime) -> list[Pend
     return records
 
 
-async def _fetch_mulenpay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_mulenpay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(MulenPayPayment)
         .options(selectinload(MulenPayPayment.user))
@@ -650,7 +650,7 @@ async def _fetch_mulenpay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_mulenpay_pending(payment):
+        if not include_completed and not _is_mulenpay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.MULENPAY,
@@ -665,7 +665,7 @@ async def _fetch_mulenpay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     return records
 
 
-async def _fetch_wata_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_wata_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(WataPayment)
         .options(selectinload(WataPayment.user))
@@ -675,7 +675,7 @@ async def _fetch_wata_payments(db: AsyncSession, cutoff: datetime) -> list[Pendi
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_wata_pending(payment):
+        if not include_completed and not _is_wata_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.WATA,
@@ -691,7 +691,7 @@ async def _fetch_wata_payments(db: AsyncSession, cutoff: datetime) -> list[Pendi
     return records
 
 
-async def _fetch_platega_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_platega_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(PlategaPayment)
         .options(selectinload(PlategaPayment.user))
@@ -701,7 +701,7 @@ async def _fetch_platega_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_platega_pending(payment):
+        if not include_completed and not _is_platega_pending(payment):
             continue
         identifier = payment.platega_transaction_id or payment.correlation_id or str(payment.id)
         record = _build_record(
@@ -718,7 +718,7 @@ async def _fetch_platega_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     return records
 
 
-async def _fetch_heleket_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_heleket_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(HeleketPayment)
         .options(selectinload(HeleketPayment.user))
@@ -728,7 +728,7 @@ async def _fetch_heleket_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_heleket_pending(payment):
+        if not include_completed and not _is_heleket_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.HELEKET,
@@ -744,7 +744,7 @@ async def _fetch_heleket_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     return records
 
 
-async def _fetch_yookassa_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_yookassa_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(YooKassaPayment)
         .options(selectinload(YooKassaPayment.user))
@@ -758,7 +758,7 @@ async def _fetch_yookassa_payments(db: AsyncSession, cutoff: datetime) -> list[P
             continue
         if not _metadata_is_balance(payment):
             continue
-        if not _is_yookassa_pending(payment):
+        if not include_completed and not _is_yookassa_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.YOOKASSA,
@@ -773,7 +773,7 @@ async def _fetch_yookassa_payments(db: AsyncSession, cutoff: datetime) -> list[P
     return records
 
 
-async def _fetch_cryptobot_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_cryptobot_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(CryptoBotPayment)
         .options(selectinload(CryptoBotPayment.user))
@@ -800,7 +800,7 @@ async def _fetch_cryptobot_payments(db: AsyncSession, cutoff: datetime) -> list[
     return records
 
 
-async def _fetch_cloudpayments_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_cloudpayments_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(CloudPaymentsPayment)
         .options(selectinload(CloudPaymentsPayment.user))
@@ -810,7 +810,7 @@ async def _fetch_cloudpayments_payments(db: AsyncSession, cutoff: datetime) -> l
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_cloudpayments_pending(payment):
+        if not include_completed and not _is_cloudpayments_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.CLOUDPAYMENTS,
@@ -825,7 +825,7 @@ async def _fetch_cloudpayments_payments(db: AsyncSession, cutoff: datetime) -> l
     return records
 
 
-async def _fetch_freekassa_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_freekassa_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(FreekassaPayment)
         .options(selectinload(FreekassaPayment.user))
@@ -835,7 +835,7 @@ async def _fetch_freekassa_payments(db: AsyncSession, cutoff: datetime) -> list[
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_freekassa_pending(payment):
+        if not include_completed and not _is_freekassa_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.FREEKASSA,
@@ -850,7 +850,7 @@ async def _fetch_freekassa_payments(db: AsyncSession, cutoff: datetime) -> list[
     return records
 
 
-async def _fetch_kassa_ai_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_kassa_ai_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(KassaAiPayment)
         .options(selectinload(KassaAiPayment.user))
@@ -860,7 +860,7 @@ async def _fetch_kassa_ai_payments(db: AsyncSession, cutoff: datetime) -> list[P
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_kassa_ai_pending(payment):
+        if not include_completed and not _is_kassa_ai_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.KASSA_AI,
@@ -875,7 +875,7 @@ async def _fetch_kassa_ai_payments(db: AsyncSession, cutoff: datetime) -> list[P
     return records
 
 
-async def _fetch_riopay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_riopay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(RioPayPayment)
         .options(selectinload(RioPayPayment.user))
@@ -885,7 +885,7 @@ async def _fetch_riopay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_riopay_pending(payment):
+        if not include_completed and not _is_riopay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.RIOPAY,
@@ -901,7 +901,7 @@ async def _fetch_riopay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     return records
 
 
-async def _fetch_severpay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_severpay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(SeverPayPayment)
         .options(selectinload(SeverPayPayment.user))
@@ -911,7 +911,7 @@ async def _fetch_severpay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_severpay_pending(payment):
+        if not include_completed and not _is_severpay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.SEVERPAY,
@@ -927,7 +927,7 @@ async def _fetch_severpay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     return records
 
 
-async def _fetch_paypear_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_paypear_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(PayPearPayment)
         .options(selectinload(PayPearPayment.user))
@@ -937,7 +937,7 @@ async def _fetch_paypear_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_paypear_pending(payment):
+        if not include_completed and not _is_paypear_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.PAYPEAR,
@@ -953,7 +953,7 @@ async def _fetch_paypear_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     return records
 
 
-async def _fetch_rollypay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_rollypay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(RollyPayPayment)
         .options(selectinload(RollyPayPayment.user))
@@ -963,7 +963,7 @@ async def _fetch_rollypay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_rollypay_pending(payment):
+        if not include_completed and not _is_rollypay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.ROLLYPAY,
@@ -979,7 +979,7 @@ async def _fetch_rollypay_payments(db: AsyncSession, cutoff: datetime) -> list[P
     return records
 
 
-async def _fetch_aurapay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_aurapay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(AuraPayPayment)
         .options(selectinload(AuraPayPayment.user))
@@ -989,7 +989,7 @@ async def _fetch_aurapay_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_aurapay_pending(payment):
+        if not include_completed and not _is_aurapay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.AURAPAY,
@@ -1005,7 +1005,7 @@ async def _fetch_aurapay_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     return records
 
 
-async def _fetch_etoplatezhi_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_etoplatezhi_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(EtoplatezhiPayment)
         .options(selectinload(EtoplatezhiPayment.user))
@@ -1015,7 +1015,7 @@ async def _fetch_etoplatezhi_payments(db: AsyncSession, cutoff: datetime) -> lis
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_etoplatezhi_pending(payment):
+        if not include_completed and not _is_etoplatezhi_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.ETOPLATEZHI,
@@ -1031,7 +1031,7 @@ async def _fetch_etoplatezhi_payments(db: AsyncSession, cutoff: datetime) -> lis
     return records
 
 
-async def _fetch_antilopay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_antilopay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(AntilopayPayment)
         .options(selectinload(AntilopayPayment.user))
@@ -1041,7 +1041,7 @@ async def _fetch_antilopay_payments(db: AsyncSession, cutoff: datetime) -> list[
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_antilopay_pending(payment):
+        if not include_completed and not _is_antilopay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.ANTILOPAY,
@@ -1057,7 +1057,7 @@ async def _fetch_antilopay_payments(db: AsyncSession, cutoff: datetime) -> list[
     return records
 
 
-async def _fetch_jupiter_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_jupiter_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(JupiterPayment)
         .options(selectinload(JupiterPayment.user))
@@ -1067,7 +1067,7 @@ async def _fetch_jupiter_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_jupiter_pending(payment):
+        if not include_completed and not _is_jupiter_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.JUPITER,
@@ -1083,7 +1083,7 @@ async def _fetch_jupiter_payments(db: AsyncSession, cutoff: datetime) -> list[Pe
     return records
 
 
-async def _fetch_donut_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_donut_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(DonutPayment)
         .options(selectinload(DonutPayment.user))
@@ -1093,7 +1093,7 @@ async def _fetch_donut_payments(db: AsyncSession, cutoff: datetime) -> list[Pend
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_donut_pending(payment):
+        if not include_completed and not _is_donut_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.DONUT,
@@ -1109,7 +1109,7 @@ async def _fetch_donut_payments(db: AsyncSession, cutoff: datetime) -> list[Pend
     return records
 
 
-async def _fetch_lava_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_lava_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(LavaPayment)
         .options(selectinload(LavaPayment.user))
@@ -1119,7 +1119,7 @@ async def _fetch_lava_payments(db: AsyncSession, cutoff: datetime) -> list[Pendi
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_lava_pending(payment):
+        if not include_completed and not _is_lava_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.LAVA,
@@ -1135,7 +1135,7 @@ async def _fetch_lava_payments(db: AsyncSession, cutoff: datetime) -> list[Pendi
     return records
 
 
-async def _fetch_paritypay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_paritypay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(ParityPayPayment)
         .options(selectinload(ParityPayPayment.user))
@@ -1145,7 +1145,7 @@ async def _fetch_paritypay_payments(db: AsyncSession, cutoff: datetime) -> list[
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_paritypay_pending(payment):
+        if not include_completed and not _is_paritypay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.PARITYPAY,
@@ -1161,7 +1161,7 @@ async def _fetch_paritypay_payments(db: AsyncSession, cutoff: datetime) -> list[
     return records
 
 
-async def _fetch_tabpay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_tabpay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(TabPayPayment)
         .options(selectinload(TabPayPayment.user))
@@ -1171,7 +1171,7 @@ async def _fetch_tabpay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_tabpay_pending(payment):
+        if not include_completed and not _is_tabpay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.TABPAY,
@@ -1187,7 +1187,7 @@ async def _fetch_tabpay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     return records
 
 
-async def _fetch_cispay_payments(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_cispay_payments(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(CisPayPayment)
         .options(selectinload(CisPayPayment.user))
@@ -1197,7 +1197,7 @@ async def _fetch_cispay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     result = await db.execute(stmt)
     records: list[PendingPayment] = []
     for payment in result.scalars().all():
-        if not _is_cispay_pending(payment):
+        if not include_completed and not _is_cispay_pending(payment):
             continue
         record = _build_record(
             PaymentMethod.CISPAY,
@@ -1213,7 +1213,7 @@ async def _fetch_cispay_payments(db: AsyncSession, cutoff: datetime) -> list[Pen
     return records
 
 
-async def _fetch_stars_transactions(db: AsyncSession, cutoff: datetime) -> list[PendingPayment]:
+async def _fetch_stars_transactions(db: AsyncSession, cutoff: datetime, *, include_completed: bool = False) -> list[PendingPayment]:
     stmt = (
         select(Transaction)
         .options(selectinload(Transaction.user))
@@ -1244,36 +1244,38 @@ async def list_recent_pending_payments(
     db: AsyncSession,
     *,
     max_age: timedelta = PENDING_MAX_AGE,
+    include_completed: bool = False,
 ) -> list[PendingPayment]:
     """Return pending payments (top-ups) from supported providers within the age window."""
 
     cutoff = datetime.now(UTC) - max_age
+    fetch_options = {"include_completed": True} if include_completed else {}
 
     tasks: Iterable[list[PendingPayment]] = (
-        await _fetch_yookassa_payments(db, cutoff),
-        await _fetch_pal24_payments(db, cutoff),
-        await _fetch_mulenpay_payments(db, cutoff),
-        await _fetch_wata_payments(db, cutoff),
-        await _fetch_platega_payments(db, cutoff),
-        await _fetch_heleket_payments(db, cutoff),
-        await _fetch_cryptobot_payments(db, cutoff),
-        await _fetch_cloudpayments_payments(db, cutoff),
-        await _fetch_freekassa_payments(db, cutoff),
-        await _fetch_kassa_ai_payments(db, cutoff),
-        await _fetch_riopay_payments(db, cutoff),
-        await _fetch_severpay_payments(db, cutoff),
-        await _fetch_paypear_payments(db, cutoff),
-        await _fetch_rollypay_payments(db, cutoff),
-        await _fetch_aurapay_payments(db, cutoff),
-        await _fetch_etoplatezhi_payments(db, cutoff),
-        await _fetch_antilopay_payments(db, cutoff),
-        await _fetch_jupiter_payments(db, cutoff),
-        await _fetch_donut_payments(db, cutoff),
-        await _fetch_lava_payments(db, cutoff),
-        await _fetch_cispay_payments(db, cutoff),
-        await _fetch_tabpay_payments(db, cutoff),
-        await _fetch_paritypay_payments(db, cutoff),
-        await _fetch_stars_transactions(db, cutoff),
+        await _fetch_yookassa_payments(db, cutoff, **fetch_options),
+        await _fetch_pal24_payments(db, cutoff, **fetch_options),
+        await _fetch_mulenpay_payments(db, cutoff, **fetch_options),
+        await _fetch_wata_payments(db, cutoff, **fetch_options),
+        await _fetch_platega_payments(db, cutoff, **fetch_options),
+        await _fetch_heleket_payments(db, cutoff, **fetch_options),
+        await _fetch_cryptobot_payments(db, cutoff, **fetch_options),
+        await _fetch_cloudpayments_payments(db, cutoff, **fetch_options),
+        await _fetch_freekassa_payments(db, cutoff, **fetch_options),
+        await _fetch_kassa_ai_payments(db, cutoff, **fetch_options),
+        await _fetch_riopay_payments(db, cutoff, **fetch_options),
+        await _fetch_severpay_payments(db, cutoff, **fetch_options),
+        await _fetch_paypear_payments(db, cutoff, **fetch_options),
+        await _fetch_rollypay_payments(db, cutoff, **fetch_options),
+        await _fetch_aurapay_payments(db, cutoff, **fetch_options),
+        await _fetch_etoplatezhi_payments(db, cutoff, **fetch_options),
+        await _fetch_antilopay_payments(db, cutoff, **fetch_options),
+        await _fetch_jupiter_payments(db, cutoff, **fetch_options),
+        await _fetch_donut_payments(db, cutoff, **fetch_options),
+        await _fetch_lava_payments(db, cutoff, **fetch_options),
+        await _fetch_cispay_payments(db, cutoff, **fetch_options),
+        await _fetch_tabpay_payments(db, cutoff, **fetch_options),
+        await _fetch_paritypay_payments(db, cutoff, **fetch_options),
+        await _fetch_stars_transactions(db, cutoff, **fetch_options),
     )
 
     records: list[PendingPayment] = []

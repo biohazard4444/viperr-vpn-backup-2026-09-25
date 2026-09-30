@@ -45,13 +45,6 @@ def get_display_name_override(method_id: str) -> str | None:
 def _get_method_defaults() -> dict:
     """Get default configuration for each payment method based on env vars."""
     return {
-        'elplat': {
-            'default_display_name': 'СБП (ЭЛПЛАТ)',
-            'is_configured': settings.is_elplat_enabled(),
-            'default_min': settings.ELPLAT_MIN_AMOUNT_KOPEKS,
-            'default_max': settings.ELPLAT_MAX_AMOUNT_KOPEKS,
-            'available_sub_options': None,
-        },
         'telegram_stars': {
             'default_display_name': settings.get_telegram_stars_display_name(),
             'is_configured': settings.TELEGRAM_STARS_ENABLED,

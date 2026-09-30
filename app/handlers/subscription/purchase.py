@@ -206,9 +206,7 @@ async def show_subscription_info(callback: types.CallbackQuery, db_user: User, d
     await db.refresh(db_user)
 
     texts = get_texts(db_user.language)
-    from app.services.gift_purchase_service import is_gift_enabled
-
-    gift_enabled = await is_gift_enabled(db)
+    gift_enabled = True
     # Multi-tariff: this branch is only reached in single-tariff mode (multi-tariff
     # is redirected to show_my_subscriptions above). db_user.subscription returns
     # the first active or most recent subscription, which is correct here.
@@ -4086,7 +4084,7 @@ async def handle_trial_payment_method(callback: types.CallbackQuery, db_user: Us
                 await callback.answer('❌ Platega не настроена', show_alert=True)
                 return
 
-            # Generic checkout leaves method selection to Platega's hosted page.
+            # Generic checkout leaves method selection to Platega.
             method_code = 0 if not settings.PLATEGA_INLINE_METHODS else active_methods[0]
 
             payment_result = await payment_service.create_platega_payment(

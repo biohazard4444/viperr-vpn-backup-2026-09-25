@@ -1124,7 +1124,7 @@ async def handle_servers_pagination(callback: types.CallbackQuery, db_user: User
 def register_handlers(dp: Dispatcher):
     dp.callback_query.register(show_servers_menu, F.data == 'admin_servers')
     dp.callback_query.register(show_servers_list, F.data == 'admin_servers_list')
-    dp.callback_query.register(sync_servers_with_remnawave, F.data == 'admin_servers_sync')
+    dp.callback_query.register(sync_servers_with_remnawave, F.data.in_({'admin_servers_sync', 'admin_servers_add'}))
     dp.callback_query.register(sync_server_user_counts_handler, F.data == 'admin_servers_sync_counts')
     dp.callback_query.register(show_server_detailed_stats, F.data == 'admin_servers_stats')
 

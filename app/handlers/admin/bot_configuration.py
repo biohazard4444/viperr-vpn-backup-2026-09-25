@@ -1353,7 +1353,7 @@ def _build_setting_keyboard(
     definition = bot_configuration_service.get_definition(key)
     rows: list[list[types.InlineKeyboardButton]] = []
     callback_token = bot_configuration_service.get_callback_token(key)
-    is_read_only = bot_configuration_service.is_read_only(key)
+    is_read_only = bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key)
 
     choice_options = bot_configuration_service.get_choice_options(key)
     if choice_options and not is_read_only:
@@ -1436,6 +1436,9 @@ def _build_setting_keyboard(
             ]
         )
 
+    if bot_configuration_service.is_classic_price_inactive(key):
+        rows.append([types.InlineKeyboardButton(text='💰 Цены тарифов', callback_data='admin_pricing')])
+
     rows.append(
         [
             types.InlineKeyboardButton(
@@ -1466,17 +1469,22 @@ def _render_setting_text(key: str) -> str:
         f'🔑 Ключ: <code>{summary["key"]}</code>',
         f'📁 Категория: {summary["category_label"]}',
         f'📝 Тип: {type_label}',
-        f'📌 Текущее: {summary["current"]}',
+        f'📌 Текущее: {html.escape(str(summary["current"]))}',
     ]
 
     original_value = summary.get('original')
     if original_value not in {None, ''}:
-        lines.append(f'📦 По умолчанию: {original_value}')
+        lines.append(f'📦 По умолчанию: {html.escape(str(original_value))}')
 
     lines.append(f'✳️ Переопределено: {"Да" if summary["has_override"] else "Нет"}')
 
+    if bot_configuration_service.is_env_locked(key):
+        lines.append('🔒 Значение закреплено в окружении сервера; редактирование здесь недоступно.')
+
     if summary.get('is_read_only'):
         lines.append('🔒 Режим: Только для чтения (управляется автоматически)')
+    if bot_configuration_service.is_classic_price_inactive(key):
+        lines.append('ℹ️ Это резервная цена классического режима. Действующие цены находятся в разделе «Цены тарифов».')
 
     lines.append('')
     if description:
@@ -1484,7 +1492,7 @@ def _render_setting_text(key: str) -> str:
     if format_hint:
         lines.append(f'📐 Формат: {format_hint}')
     if example:
-        lines.append(f'💡 Пример: {example}')
+        lines.append(f'💡 Пример: {html.escape(str(example))}')
     if warning:
         lines.append(f'⚠️ Важно: {warning}')
     if dependencies:
@@ -1499,7 +1507,7 @@ def _render_setting_text(key: str) -> str:
             marker = '✅' if current_raw == option.value else '•'
             value_display = bot_configuration_service.format_value_human(key, option.value)
             description = option.description or ''
-            base_line = f'{marker} {option.label} — <code>{value_display}</code>'
+            base_line = f'{marker} {html.escape(option.label)} — <code>{html.escape(str(value_display))}</code>'
             if description:
                 base_line += f'\n└ {description}'
             lines.append(base_line)
@@ -1805,7 +1813,7 @@ async def select_simple_subscription_squad(
         await callback.answer('Эта настройка больше недоступна', show_alert=True)
         return
 
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await callback.answer('Эта настройка доступна только для чтения', show_alert=True)
         return
 
@@ -2476,7 +2484,7 @@ async def start_edit_setting(
     except KeyError:
         await callback.answer('Эта настройка больше недоступна', show_alert=True)
         return
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await callback.answer('Эта настройка доступна только для чтения', show_alert=True)
         return
     definition = bot_configuration_service.get_definition(key)
@@ -2560,7 +2568,7 @@ async def handle_edit_setting(
         await state.clear()
         return
 
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await message.answer('⚠️ Эта настройка доступна только для чтения.')
         await state.clear()
         return
@@ -2611,7 +2619,7 @@ async def handle_direct_setting_input(
     if not key:
         return
 
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await message.answer('⚠️ Эта настройка доступна только для чтения.')
         await state.clear()
         return
@@ -2669,7 +2677,7 @@ async def reset_setting(
     except KeyError:
         await callback.answer('Эта настройка больше недоступна', show_alert=True)
         return
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await callback.answer('Эта настройка доступна только для чтения', show_alert=True)
         return
     try:
@@ -2716,7 +2724,7 @@ async def toggle_setting(
     except KeyError:
         await callback.answer('Эта настройка больше недоступна', show_alert=True)
         return
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await callback.answer('Эта настройка доступна только для чтения', show_alert=True)
         return
     current = bot_configuration_service.get_current_value(key)
@@ -2767,7 +2775,7 @@ async def apply_setting_choice(
     except KeyError:
         await callback.answer('Эта настройка больше недоступна', show_alert=True)
         return
-    if bot_configuration_service.is_read_only(key):
+    if bot_configuration_service.is_read_only(key) or bot_configuration_service.is_env_locked(key):
         await callback.answer('Эта настройка доступна только для чтения', show_alert=True)
         return
 
@@ -2919,7 +2927,12 @@ async def clear_remna_config(callback: types.CallbackQuery, db_user: User, db: A
     await show_remna_config_menu(callback, db_user=db_user, db=db)
 
 
+async def answer_noop(callback: types.CallbackQuery):
+    await callback.answer()
+
+
 def register_handlers(dp: Dispatcher) -> None:
+    dp.callback_query.register(answer_noop, F.data.in_({"botcfg_group:noop", "botcfg_cat_page:noop"}))
     dp.callback_query.register(
         show_bot_config_menu,
         F.data == 'admin_bot_config',

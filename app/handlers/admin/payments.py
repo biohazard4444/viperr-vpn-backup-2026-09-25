@@ -2,7 +2,7 @@ from __future__ import annotations
 
 import html
 import math
-from datetime import UTC, datetime
+from datetime import UTC, datetime, timedelta
 
 import structlog
 from aiogram import Dispatcher, F, types
@@ -517,7 +517,7 @@ async def show_payments_overview(
         except ValueError:
             page = 1
 
-    records = await list_recent_pending_payments(db)
+    records = await list_recent_pending_payments(db, max_age=timedelta(days=30), include_completed=True)
     total = len(records)
     total_pages = max(1, math.ceil(total / PAGE_SIZE))
     page = max(page, 1)
@@ -782,7 +782,7 @@ async def export_payments(
 
     texts = get_texts(db_user.language)
 
-    records = await list_recent_pending_payments(db)
+    records = await list_recent_pending_payments(db, max_age=timedelta(days=30), include_completed=True)
 
     if not records:
         await callback.answer(

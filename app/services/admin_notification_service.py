@@ -104,6 +104,18 @@ def _loaded_relationship(instance: object, name: str) -> Any:
 class AdminNotificationService:
     def __init__(self, bot: Bot):
         self.bot = bot
+        self._settings_snapshot = None
+        self._refresh_configuration()
+
+    def _refresh_configuration(self) -> None:
+        snapshot = tuple(
+            (key, getattr(settings, key))
+            for key in type(settings).model_fields
+            if key.startswith('ADMIN_NOTIFICATIONS_')
+        )
+        if snapshot == self._settings_snapshot:
+            return
+        self._settings_snapshot = snapshot
         self.chat_id = getattr(settings, 'ADMIN_NOTIFICATIONS_CHAT_ID', None)
         self.topic_id = getattr(settings, 'ADMIN_NOTIFICATIONS_TOPIC_ID', None)
         self.ticket_topic_id = getattr(settings, 'ADMIN_NOTIFICATIONS_TICKET_TOPIC_ID', None)
@@ -1453,6 +1465,7 @@ class AdminNotificationService:
         Если указана category и для неё настроен топик — возвращает его.
         Иначе — fallback на self.topic_id (общий топик).
         """
+        self._refresh_configuration()
         if category:
             topic = self.category_topics.get(category)
             if topic is not None:
@@ -1605,6 +1618,7 @@ class AdminNotificationService:
         return False
 
     def _is_enabled(self) -> bool:
+        self._refresh_configuration()
         return self.enabled and bool(self.chat_id)
 
     @property
@@ -2398,7 +2412,7 @@ class AdminNotificationService:
         Если текст помещается в caption (≤1024 символов после парсинга HTML) — фото с caption.
         Иначе — сначала текст, потом фото в тот же топик.
         """
-        if not self.chat_id:
+        if not self._is_enabled() or not self.category_enabled.get(NotificationCategory.TICKETS, True):
             return False
 
         thread_id = self._resolve_topic_id(category=NotificationCategory.TICKETS)

@@ -53,15 +53,6 @@ async def route_payment_by_method(
     Returns:
         True если платеж обработан, False если метод неизвестен
     """
-    if payment_method == 'elplat':
-        from .elplat import process_elplat_payment_amount
-
-        from app.database.database import AsyncSessionLocal
-
-        async with AsyncSessionLocal() as db:
-            await process_elplat_payment_amount(message, db_user, db, amount_kopeks, state)
-        return True
-
     if payment_method == 'stars':
         from .stars import process_stars_payment_amount
 
@@ -725,10 +716,6 @@ def register_balance_handlers(dp: Dispatcher):
     dp.callback_query.register(handle_balance_history_pagination, F.data.startswith('balance_history_page_'))
 
     dp.callback_query.register(show_payment_methods, F.data == 'balance_topup')
-
-    from .elplat import start_elplat_topup
-
-    dp.callback_query.register(start_elplat_topup, F.data == 'topup_elplat')
 
     from .stars import start_stars_payment
 

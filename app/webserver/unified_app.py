@@ -207,11 +207,6 @@ def create_unified_app(
             },
         )
 
-    if settings.is_elplat_configured():
-        from app.webserver.elplat import create_elplat_router
-
-        app.include_router(create_elplat_router())
-
     # Republish global ticket events onto the mobile support socket so live
     # updates reach the admin apps for ALL origins (Telegram, Web API, cabinet,
     # mini-app), not just support-socket self-echo.

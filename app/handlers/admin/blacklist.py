@@ -8,9 +8,11 @@ import structlog
 from aiogram import types
 from aiogram.filters import StateFilter
 from aiogram.fsm.context import FSMContext
+from sqlalchemy.ext.asyncio import AsyncSession
 
 from app.database.models import User
 from app.services.blacklist_service import blacklist_service
+from app.services.system_settings_service import bot_configuration_service
 from app.states import BlacklistStates
 from app.utils.decorators import admin_required, error_handler
 
@@ -24,6 +26,7 @@ async def show_blacklist_settings(callback: types.CallbackQuery, db_user: User, 
     """
     Показывает настройки черного списка
     """
+    await state.clear()
     logger.info('Вызван обработчик show_blacklist_settings для пользователя', from_user_id=callback.from_user.id)
 
     is_enabled = blacklist_service.is_blacklist_check_enabled()
@@ -31,7 +34,7 @@ async def show_blacklist_settings(callback: types.CallbackQuery, db_user: User, 
     blacklist_count = len(await blacklist_service.get_all_blacklisted_users())
 
     status_text = '✅ Включена' if is_enabled else '❌ Отключена'
-    url_text = github_url or 'Не задан'
+    url_text = html.escape(github_url or 'Не задан')
 
     text = f"""
 🔐 <b>Настройки черного списка</b>
@@ -75,23 +78,20 @@ URL к черному списку: <code>{url_text}</code>
 
 @admin_required
 @error_handler
-async def toggle_blacklist(callback: types.CallbackQuery, db_user: User, state: FSMContext):
+async def toggle_blacklist(callback: types.CallbackQuery, db_user: User, state: FSMContext, db: AsyncSession):
     """
     Переключает статус проверки черного списка
     """
-    # Текущая реализация использует настройки из .env
-    # Для полной реализации нужно будет создать сервис настроек
     is_enabled = blacklist_service.is_blacklist_check_enabled()
-
-    # В реальной реализации нужно будет изменить настройку в базе данных
-    # или в системе настроек, но сейчас просто покажем статус
+    if bot_configuration_service.is_env_locked('BLACKLIST_CHECK_ENABLED'):
+        await callback.answer('Настройка закреплена в окружении сервера.', show_alert=True)
+        return
     new_status = not is_enabled
+    await bot_configuration_service.set_value(db, 'BLACKLIST_CHECK_ENABLED', new_status)
     status_text = 'включена' if new_status else 'отключена'
 
     await callback.message.edit_text(
-        f'Статус проверки черного списка: {status_text}\n\n'
-        f'Для изменения статуса проверки черного списка измените значение\n'
-        f'<code>BLACKLIST_CHECK_ENABLED</code> в файле <code>.env</code>',
+        f'✅ Проверка черного списка {status_text}. Изменение сохранено.',
         reply_markup=types.InlineKeyboardMarkup(
             inline_keyboard=[
                 [types.InlineKeyboardButton(text='🔄 Обновить статус', callback_data='admin_blacklist_settings')],
@@ -176,7 +176,7 @@ async def start_set_blacklist_url(callback: types.CallbackQuery, db_user: User, 
 
     await callback.message.edit_text(
         f'Введите новый URL к файлу черного списка на GitHub\n\n'
-        f'Текущий URL: {current_url}\n\n'
+        f'Текущий URL: {html.escape(current_url)}\n\n'
         f'Пример: https://raw.githubusercontent.com/username/repository/main/blacklist.txt\n\n'
         f'Для отмены используйте команду /cancel',
         reply_markup=types.InlineKeyboardMarkup(
@@ -190,7 +190,7 @@ async def start_set_blacklist_url(callback: types.CallbackQuery, db_user: User, 
 
 @admin_required
 @error_handler
-async def process_blacklist_url(message: types.Message, db_user: User, state: FSMContext):
+async def process_blacklist_url(message: types.Message, db_user: User, state: FSMContext, db: AsyncSession):
     """
     Обрабатывает введенный URL к черному списку
     """
@@ -198,10 +198,7 @@ async def process_blacklist_url(message: types.Message, db_user: User, state: FS
     if await state.get_state() != BlacklistStates.waiting_for_blacklist_url.state:
         return
 
-    url = message.text.strip()
-
-    # В реальной реализации нужно сохранить URL в систему настроек
-    # В текущей реализации просто выводим сообщение
+    url = (message.text or '').strip()
     if url.lower() in ['/cancel', 'отмена', 'cancel']:
         await message.answer(
             'Настройка URL отменена',
@@ -234,13 +231,15 @@ async def process_blacklist_url(message: types.Message, db_user: User, state: FS
         )
         return
 
-    # В реальной системе здесь нужно сохранить URL в базу данных настроек
-    # или в систему конфигурации
+    if bot_configuration_service.is_env_locked('BLACKLIST_GITHUB_URL'):
+        await message.answer('Настройка закреплена в окружении сервера.')
+        await state.clear()
+        return
+    await bot_configuration_service.set_value(db, 'BLACKLIST_GITHUB_URL', url)
 
     await message.answer(
-        f'✅ URL к черному списку установлен:\n<code>{url}</code>\n\n'
-        f'Для применения изменений перезапустите бота или измените значение\n'
-        f'<code>BLACKLIST_GITHUB_URL</code> в файле <code>.env</code>',
+        f'✅ URL к черному списку сохранён:\n<code>{html.escape(url)}</code>\n\n'
+        'Нажмите «Обновить список», чтобы загрузить записи.',
         reply_markup=types.InlineKeyboardMarkup(
             inline_keyboard=[
                 [types.InlineKeyboardButton(text='🔄 Обновить список', callback_data='admin_blacklist_update')],

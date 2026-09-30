@@ -1,6 +1,7 @@
 import hashlib
 import json
 import os
+from types import UnionType
 from dataclasses import dataclass
 from typing import Any, ClassVar, Optional, Union, get_args, get_origin
 
@@ -2523,7 +2524,14 @@ class BotConfigurationService:
 
     @classmethod
     def is_read_only(cls, key: str) -> bool:
-        return key in cls.READ_ONLY_KEYS
+        return key in cls.READ_ONLY_KEYS or cls.is_classic_price_inactive(key)
+
+    @classmethod
+    def is_classic_price_inactive(cls, key: str) -> bool:
+        return settings.is_tariffs_mode() and key in {
+            'PRICE_14_DAYS', 'PRICE_30_DAYS', 'PRICE_60_DAYS',
+            'PRICE_90_DAYS', 'PRICE_180_DAYS', 'PRICE_360_DAYS',
+        }
 
     @classmethod
     def _is_env_override(cls, key: str) -> bool:
@@ -2707,7 +2715,7 @@ class BotConfigurationService:
             return str, True
 
         origin = get_origin(annotation)
-        if origin is Union:
+        if origin in {Union, UnionType}:
             args = [arg for arg in get_args(annotation) if arg is not type(None)]
             if len(args) == 1:
                 nested_type, nested_optional = cls._normalize_type(args[0])
@@ -3148,7 +3156,11 @@ class BotConfigurationService:
 
     @classmethod
     async def reload(cls) -> None:
+        previous_keys = set(cls._overrides_raw)
         cls._overrides_raw.clear()
+        for key in previous_keys:
+            if not cls._is_env_override(key):
+                cls._apply_to_settings(key, cls.get_original_value(key))
         await cls.initialize()
 
     @classmethod
@@ -3337,6 +3349,12 @@ class BotConfigurationService:
                 refresh_classic_period_prices()
             elif key.startswith('PRICE_TRAFFIC_') or key == 'TRAFFIC_PACKAGES_CONFIG':
                 refresh_traffic_prices()
+            elif key == 'BLACKLIST_GITHUB_URL':
+                from app.services.blacklist_service import blacklist_service
+
+                blacklist_service.blacklist_data.clear()
+                blacklist_service._check_cache.clear()
+                blacklist_service.last_update = None
             elif key in {'REMNAWAVE_AUTO_SYNC_ENABLED', 'REMNAWAVE_AUTO_SYNC_TIMES'}:
                 try:
                     from app.services.remnawave_sync_service import remnawave_sync_service
