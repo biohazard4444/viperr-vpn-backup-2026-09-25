@@ -140,16 +140,75 @@ def _get_active_user_subscription(user: User) -> Subscription | None:
     return next((subscription for subscription in subscriptions if subscription.is_active), None)
 
 
-def _format_admin_traffic(subscription: Subscription) -> str:
-    """Compact cached traffic usage for admin user lists."""
-    used = float(subscription.traffic_used_gb or 0)
+def _format_admin_traffic(subscription: Subscription, snapshot: dict[str, Any] | None = None) -> str:
+    """Compact current-period usage and, when available, lifetime usage."""
+    used = (
+        float(snapshot['period_used_gb'])
+        if snapshot is not None
+        else float(subscription.traffic_used_gb or 0)
+    )
     limit = int(subscription.traffic_limit_gb or 0)
     limit_display = '∞' if limit == 0 else str(limit)
-    return f'{used:.1f}/{limit_display}ГБ'
+    approximate = '~' if snapshot is None else ''
+    lifetime = f' Σ{snapshot["lifetime_used_gb"]:.1f}' if snapshot is not None else ''
+    return f'{approximate}{used:.1f}/{limit_display}{lifetime}ГБ'
+
+
+async def _read_admin_traffic_snapshot(api, user: User, subscription: Subscription) -> dict[str, Any] | None:
+    """Read period and lifetime counters from the selected RemnaWave account."""
+    panel_id = subscription.remnawave_id if settings.is_multi_tariff_enabled() else user.remnawave_id
+    if not panel_id:
+        return None
+
+    try:
+        panel_user = await api.get_user_by_id(panel_id)
+        if not panel_user:
+            return None
+        return {
+            'period_used_gb': float(panel_user.used_traffic_bytes or 0) / (1024**3),
+            'lifetime_used_gb': float(panel_user.lifetime_used_traffic_bytes or 0) / (1024**3),
+            'last_reset_at': panel_user.last_traffic_reset_at,
+        }
+    except Exception as error:
+        logger.warning(
+            'Не удалось обновить трафик пользователя в админке',
+            subscription_id=subscription.id,
+            error=error,
+        )
+        return None
+
+
+async def _sync_admin_traffic(db: AsyncSession, targets: list[tuple[User, Subscription]]) -> dict[int, dict]:
+    """Fetch visible counters for a page and refresh the DB period cache once."""
+    snapshots: dict[int, dict] = {}
+    changed = False
+    service = SubscriptionService()
+    try:
+        async with service.get_api_client() as api:
+            for user, subscription in targets:
+                snapshot = await _read_admin_traffic_snapshot(api, user, subscription)
+                if snapshot is None:
+                    continue
+                snapshots[subscription.id] = snapshot
+                new_used = snapshot['period_used_gb']
+                if abs(float(subscription.traffic_used_gb or 0) - new_used) >= 0.01:
+                    subscription.traffic_used_gb = new_used
+                    changed = True
+        if changed:
+            await db.commit()
+    except Exception as error:
+        if changed:
+            await db.rollback()
+        logger.warning('Не удалось синхронизировать трафик списка админки', error=error)
+    return snapshots
 
 
 def _build_user_button_text(
-    user: User, filter_type: UserFilterType, extra_data: dict[str, Any] | None = None, language: str = 'ru'
+    user: User,
+    filter_type: UserFilterType,
+    extra_data: dict[str, Any] | None = None,
+    language: str = 'ru',
+    traffic_snapshot: dict[str, Any] | None = None,
 ) -> str:
     """
     Формирует текст кнопки пользователя в зависимости от типа фильтра.
@@ -184,7 +243,7 @@ def _build_user_button_text(
         button_text = f'{status_emoji} {sub_emoji} {user.full_name}'
 
     if active_subscription and filter_type != UserFilterType.CAMPAIGN:
-        button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
+        button_text += f' | 📊 {_format_admin_traffic(active_subscription, traffic_snapshot)}'
 
     # Обрезка длинных имён
     if len(button_text) > 60:
@@ -195,11 +254,11 @@ def _build_user_button_text(
             if user.balance_kopeks > 0:
                 button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
             if active_subscription:
-                button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
+                button_text += f' | 📊 {_format_admin_traffic(active_subscription, traffic_snapshot)}'
         else:
             button_text = f'{status_emoji} {sub_emoji} {short_name}'
             if active_subscription and filter_type != UserFilterType.CAMPAIGN:
-                button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
+                button_text += f' | 📊 {_format_admin_traffic(active_subscription, traffic_snapshot)}'
 
     return button_text
 
@@ -250,11 +309,27 @@ async def _show_users_list_filtered(
     # Формируем текст заголовка
     text = f'{config.title} (стр. {page}/{users_data["total_pages"]})\n\n'
     text += 'Нажмите на пользователя для управления:'
+    if filter_type != UserFilterType.CAMPAIGN:
+        text += '\n📊 период/лимит в ГБ • Σ всего • ~ сохранённые данные'
+
+    traffic_targets = [
+        (user, subscription)
+        for user in users
+        if (subscription := _get_active_user_subscription(user)) is not None
+    ] if filter_type != UserFilterType.CAMPAIGN else []
+    traffic_snapshots = await _sync_admin_traffic(db, traffic_targets) if traffic_targets else {}
 
     # Формируем клавиатуру
     keyboard = []
     for user in users:
-        button_text = _build_user_button_text(user, filter_type, extra_data, db_user.language)
+        subscription = _get_active_user_subscription(user)
+        button_text = _build_user_button_text(
+            user,
+            filter_type,
+            extra_data,
+            db_user.language,
+            traffic_snapshots.get(subscription.id) if subscription else None,
+        )
         keyboard.append([types.InlineKeyboardButton(text=button_text, callback_data=f'admin_user_manage_{user.id}')])
 
     # Пагинация
@@ -338,8 +413,15 @@ async def show_users_list(
 
     text = f'👥 <b>Список пользователей</b> (стр. {page}/{users_data["total_pages"]})\n\n'
     text += 'Нажмите на пользователя для управления:'
+    text += '\n📊 период/лимит в ГБ • Σ всего • ~ сохранённые данные'
 
     keyboard = []
+    traffic_targets = [
+        (user, subscription)
+        for user in users_data['users']
+        if (subscription := _get_active_user_subscription(user)) is not None
+    ]
+    traffic_snapshots = await _sync_admin_traffic(db, traffic_targets) if traffic_targets else {}
 
     for user in users_data['users']:
         if user.status == UserStatus.ACTIVE.value:
@@ -358,7 +440,8 @@ async def show_users_list(
             button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
 
         if subscription:
-            button_text += f' | 📊 {_format_admin_traffic(subscription)}'
+            snapshot = traffic_snapshots.get(subscription.id)
+            button_text += f' | 📊 {_format_admin_traffic(subscription, snapshot)}'
         else:
             button_text += f' | 📅 {format_time_ago(user.created_at, db_user.language)}'
 
@@ -371,7 +454,8 @@ async def show_users_list(
             if user.balance_kopeks > 0:
                 button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
             if subscription:
-                button_text += f' | 📊 {_format_admin_traffic(subscription)}'
+                snapshot = traffic_snapshots.get(subscription.id)
+                button_text += f' | 📊 {_format_admin_traffic(subscription, snapshot)}'
 
         keyboard.append([types.InlineKeyboardButton(text=button_text, callback_data=f'admin_user_manage_{user.id}')])
 
@@ -922,15 +1006,13 @@ async def _render_user_subscription_overview(
     else:
         subscription = profile['subscription']
 
-    # The customer-facing subscription screen normally refreshes usage from
-    # RemnaWave. Admins can open a user's record without that screen ever being
-    # visited, so refresh the selected live subscription here as well.
+    traffic_snapshot = None
     if subscription and subscription.status in (
         SubscriptionStatus.ACTIVE.value,
         SubscriptionStatus.TRIAL.value,
     ):
-        await SubscriptionService().sync_subscription_usage(db, subscription)
-        await db.refresh(subscription, attribute_names=['traffic_used_gb'])
+        snapshots = await _sync_admin_traffic(db, [(user, subscription)])
+        traffic_snapshot = snapshots.get(subscription.id)
 
     # Suffix used to route back to this exact subscription in multi-tariff mode
     _sid = f'_s{subscription.id}' if settings.is_multi_tariff_enabled() and subscription else ''
@@ -948,13 +1030,17 @@ async def _render_user_subscription_overview(
         type_emoji = '⏳' if pending_trial else ('🎁' if subscription.is_trial else '💎')
 
         if pending_trial:
-            traffic_display = 'не назначен — ожидается оплата'
+            period_traffic_display = 'не назначен — ожидается оплата'
         else:
-            traffic_display = f'{subscription.traffic_used_gb:.1f}/'
+            period_used = (
+                traffic_snapshot['period_used_gb']
+                if traffic_snapshot is not None
+                else float(subscription.traffic_used_gb or 0)
+            )
             if subscription.traffic_limit_gb == 0:
-                traffic_display += '♾️ ГБ'
+                period_traffic_display = f'{period_used:.1f} ГБ / безлимит'
             else:
-                traffic_display += f'{subscription.traffic_limit_gb} ГБ'
+                period_traffic_display = f'{period_used:.1f} / {subscription.traffic_limit_gb} ГБ'
 
         status_text = 'Ожидает оплаты' if pending_trial else ('Активна' if subscription.is_active else 'Неактивна')
         type_text = 'Триал не активирован' if pending_trial else ('Триал' if subscription.is_trial else 'Платная')
@@ -971,7 +1057,13 @@ async def _render_user_subscription_overview(
 
         text += f'<b>Начало:</b> {format_datetime(subscription.start_date)}\n'
         text += f'<b>Окончание:</b> {format_datetime(subscription.end_date)}\n'
-        text += f'<b>Трафик:</b> {traffic_display}\n'
+        text += f'<b>Трафик за период:</b> {period_traffic_display}\n'
+        if traffic_snapshot is not None:
+            text += f'<b>Всего за всё время:</b> {traffic_snapshot["lifetime_used_gb"]:.1f} ГБ\n'
+            if traffic_snapshot.get('last_reset_at'):
+                text += f'<b>Последний сброс:</b> {format_datetime(traffic_snapshot["last_reset_at"])}\n'
+        elif not pending_trial:
+            text += f'<b>Всего за всё время:</b> нет данных панели\n'
         text += f'<b>Устройства:</b> {Texts.format_device_limit(subscription.device_limit)}\n'
 
         if subscription.is_active:
