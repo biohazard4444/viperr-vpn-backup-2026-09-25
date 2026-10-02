@@ -124,12 +124,28 @@ def _get_subscription_emoji(user: User) -> str:
         return '❌'
     # Check if any subscription is active
     active = [s for s in subscriptions if s.is_active]
-    if not active:
-        return '⏰'
-    # Check if any is trial
-    if any(s.is_trial for s in active):
-        return '🎁'
-    return '💎'
+    if active:
+        # Pending trial drafts are payment attempts, not activated trial access.
+        if any(s.is_trial for s in active):
+            return '🎁'
+        return '💎'
+    if any(s.status == SubscriptionStatus.PENDING.value for s in subscriptions):
+        return '💳'
+    return '⏰'
+
+
+def _get_active_user_subscription(user: User) -> Subscription | None:
+    """Return an active subscription for list summaries, never a pending draft."""
+    subscriptions = getattr(user, 'subscriptions', None) or []
+    return next((subscription for subscription in subscriptions if subscription.is_active), None)
+
+
+def _format_admin_traffic(subscription: Subscription) -> str:
+    """Compact cached traffic usage for admin user lists."""
+    used = float(subscription.traffic_used_gb or 0)
+    limit = int(subscription.traffic_limit_gb or 0)
+    limit_display = '∞' if limit == 0 else str(limit)
+    return f'{used:.1f}/{limit_display}ГБ'
 
 
 def _build_user_button_text(
@@ -146,13 +162,13 @@ def _build_user_button_text(
     """
     status_emoji = _get_user_status_emoji(user)
     sub_emoji = _get_subscription_emoji(user)
+    active_subscription = _get_active_user_subscription(user)
 
     if filter_type == UserFilterType.BALANCE:
         button_text = f'{status_emoji} {sub_emoji} {user.full_name}'
         if user.balance_kopeks > 0:
             button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
-        # Use first active subscription from subscriptions list
-        first_sub = next((s for s in (getattr(user, 'subscriptions', None) or []) if s.is_active), None)
+        first_sub = active_subscription
         if first_sub and first_sub.end_date:
             days_left = local_days_until(first_sub.end_date)
             button_text += f' | 📅 {days_left}д'
@@ -167,6 +183,9 @@ def _build_user_button_text(
     else:
         button_text = f'{status_emoji} {sub_emoji} {user.full_name}'
 
+    if active_subscription and filter_type != UserFilterType.CAMPAIGN:
+        button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
+
     # Обрезка длинных имён
     if len(button_text) > 60:
         short_name = user.full_name[:17] + '...' if len(user.full_name) > 20 else user.full_name
@@ -175,8 +194,12 @@ def _build_user_button_text(
             button_text = f'{status_emoji} {sub_emoji} {short_name}'
             if user.balance_kopeks > 0:
                 button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
+            if active_subscription:
+                button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
         else:
-            button_text = f'{status_emoji} {short_name}'
+            button_text = f'{status_emoji} {sub_emoji} {short_name}'
+            if active_subscription and filter_type != UserFilterType.CAMPAIGN:
+                button_text += f' | 📊 {_format_admin_traffic(active_subscription)}'
 
     return button_text
 
@@ -326,25 +349,18 @@ async def show_users_list(
         else:
             status_emoji = '🗑️'
 
-        subscription_emoji = ''
-        subs = getattr(user, 'subscriptions', None) or []
-        subscription = next((s for s in subs if s.is_active), subs[0] if subs else None)
-        if subscription:
-            if subscription.is_trial:
-                subscription_emoji = '🎁'
-            elif subscription.is_active:
-                subscription_emoji = '💎'
-            else:
-                subscription_emoji = '⏰'
-        else:
-            subscription_emoji = '❌'
+        subscription_emoji = _get_subscription_emoji(user)
+        subscription = _get_active_user_subscription(user)
 
         button_text = f'{status_emoji} {subscription_emoji} {user.full_name}'
 
         if user.balance_kopeks > 0:
             button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
 
-        button_text += f' | 📅 {format_time_ago(user.created_at, db_user.language)}'
+        if subscription:
+            button_text += f' | 📊 {_format_admin_traffic(subscription)}'
+        else:
+            button_text += f' | 📅 {format_time_ago(user.created_at, db_user.language)}'
 
         if len(button_text) > 60:
             short_name = user.full_name
@@ -354,6 +370,8 @@ async def show_users_list(
             button_text = f'{status_emoji} {subscription_emoji} {short_name}'
             if user.balance_kopeks > 0:
                 button_text += f' | 💰 {settings.format_price(user.balance_kopeks)}'
+            if subscription:
+                button_text += f' | 📊 {_format_admin_traffic(subscription)}'
 
         keyboard.append([types.InlineKeyboardButton(text=button_text, callback_data=f'admin_user_manage_{user.id}')])
 
@@ -764,6 +782,12 @@ async def show_users_statistics(callback: types.CallbackQuery, db_user: User, db
         .where(
             User.status == UserStatus.ACTIVE.value,
             Subscription.end_date > current_time,
+            Subscription.status.in_(
+                [
+                    SubscriptionStatus.ACTIVE.value,
+                    SubscriptionStatus.TRIAL.value,
+                ]
+            ),
             or_(
                 Subscription.status == SubscriptionStatus.TRIAL.value,
                 Subscription.is_trial.is_(True),
@@ -850,6 +874,18 @@ async def _render_user_subscription_overview(
 
             picker_keyboard = []
             for sub in sorted(subs_list, key=lambda s: s.id):
+                if sub.is_pending_trial:
+                    btn_text = f'💳 #{sub.id} Триал: ожидает оплаты'
+                    picker_keyboard.append(
+                        [
+                            types.InlineKeyboardButton(
+                                text=btn_text,
+                                callback_data=f'admin_user_sub_select_{user_id}_{sub.id}',
+                            )
+                        ]
+                    )
+                    continue
+
                 status_emoji = '✅' if sub.is_active else ('⏸' if sub.status == 'disabled' else '❌')
                 tariff_name = ''
                 if sub.tariff_id:
@@ -857,7 +893,8 @@ async def _render_user_subscription_overview(
                     tariff_name = f' • {html.escape(tariff.name)}' if tariff else ''
 
                 days_left = local_days_until(sub.end_date) if sub.end_date else 0
-                btn_text = f'{status_emoji} #{sub.id}{tariff_name} ({days_left}д.)'
+                traffic_summary = f' • 📊 {_format_admin_traffic(sub)}'
+                btn_text = f'{status_emoji} #{sub.id}{tariff_name} ({days_left}д.){traffic_summary}'
                 picker_keyboard.append(
                     [
                         types.InlineKeyboardButton(
@@ -885,6 +922,16 @@ async def _render_user_subscription_overview(
     else:
         subscription = profile['subscription']
 
+    # The customer-facing subscription screen normally refreshes usage from
+    # RemnaWave. Admins can open a user's record without that screen ever being
+    # visited, so refresh the selected live subscription here as well.
+    if subscription and subscription.status in (
+        SubscriptionStatus.ACTIVE.value,
+        SubscriptionStatus.TRIAL.value,
+    ):
+        await SubscriptionService().sync_subscription_usage(db, subscription)
+        await db.refresh(subscription, attribute_names=['traffic_used_gb'])
+
     # Suffix used to route back to this exact subscription in multi-tariff mode
     _sid = f'_s{subscription.id}' if settings.is_multi_tariff_enabled() and subscription else ''
 
@@ -896,17 +943,23 @@ async def _render_user_subscription_overview(
     keyboard = []
 
     if subscription:
-        status_emoji = '✅' if subscription.is_active else '❌'
-        type_emoji = '🎁' if subscription.is_trial else '💎'
+        pending_trial = subscription.is_pending_trial
+        status_emoji = '💳' if pending_trial else ('✅' if subscription.is_active else '❌')
+        type_emoji = '⏳' if pending_trial else ('🎁' if subscription.is_trial else '💎')
 
-        traffic_display = f'{subscription.traffic_used_gb:.1f}/'
-        if subscription.traffic_limit_gb == 0:
-            traffic_display += '♾️ ГБ'
+        if pending_trial:
+            traffic_display = 'не назначен — ожидается оплата'
         else:
-            traffic_display += f'{subscription.traffic_limit_gb} ГБ'
+            traffic_display = f'{subscription.traffic_used_gb:.1f}/'
+            if subscription.traffic_limit_gb == 0:
+                traffic_display += '♾️ ГБ'
+            else:
+                traffic_display += f'{subscription.traffic_limit_gb} ГБ'
 
-        text += f'<b>Статус:</b> {status_emoji} {"Активна" if subscription.is_active else "Неактивна"}\n'
-        text += f'<b>Тип:</b> {type_emoji} {"Триал" if subscription.is_trial else "Платная"}\n'
+        status_text = 'Ожидает оплаты' if pending_trial else ('Активна' if subscription.is_active else 'Неактивна')
+        type_text = 'Триал не активирован' if pending_trial else ('Триал' if subscription.is_trial else 'Платная')
+        text += f'<b>Статус:</b> {status_emoji} {status_text}\n'
+        text += f'<b>Тип:</b> {type_emoji} {type_text}\n'
 
         # Отображение тарифа
         if subscription.tariff_id:
