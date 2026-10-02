@@ -5,6 +5,9 @@
 
 ## Пользователи и трафик админки: 02.10.2026
 
+- Выложен образ `viperr/bedolaga-bot:admin-users-traffic-20261002`; после замены
+  контейнера `remnawave_bot` прошёл healthcheck. Прежний контейнер сохранён под
+  именем `remnawave_bot_before_20261002T002345Z`.
 - Основной список больше не помечает неоплаченный `pending` черновик как
   активированный триал: он показывает значок ожидания оплаты. Аналитика триалов
   не включает pending-записи. Карточка такого профиля явно пишет, что ожидает
@@ -22,6 +25,12 @@
   `/root/viperr-backups/admin-users-traffic-20261002T001633Z/`.
   До правок запушена GitHub-ветка `viperr-admin-before-2026-10-02`; локальный
   bundle находится в `A:\work\VPN\_backups\viperr-admin-before-2026-10-02.bundle`.
+- Непосредственно перед выкладкой создан проверенный backup:
+  `/root/viperr-backups/admin-users-traffic-20261002T002345Z/`.
+  Откат приложения: `python3 /root/viperr-backups/admin-users-traffic-20261002T002345Z/deploy.py --rollback /root/viperr-backups/admin-users-traffic-20261002T002345Z`.
+- После выкладки подтверждены здоровый новый бот, сохранённая БД (51 активный
+  пользователь, один pending-триал), прежний остановленный контейнер и рабочие
+  порты NL/DE. Подписки или VPN-узлы этой правкой не менялись.
 - Runbook этой правки: `docs/viperr/operations/ADMIN_USERS_TRAFFIC_REPAIR.md`.
   Перед следующим production-развёртыванием заново сверить VPS, Git и бэкап.
 
